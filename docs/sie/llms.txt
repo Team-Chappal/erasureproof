@@ -1,0 +1,23 @@
+# SIE
+
+> Small-model Inference Engine. Production inference for 85+ encoders, rerankers, and extractors via primitives: encode, score, extract, generate.
+
+## Documentation Sets
+
+- [Abridged documentation](https://superlinked.com/llms-small.txt): a compact version of the documentation for SIE, with non-essential content removed
+- [Complete documentation](https://superlinked.com/llms-full.txt): the full documentation for SIE
+
+## Notes
+
+- The complete documentation includes all content from the official documentation
+- The content is automatically generated from the same source as the official documentation
+
+## Optional
+
+- [Home](https://superlinked.com/)
+- [Serverless](https://superlinked.com/serverless)
+- [Native inference](https://superlinked.com/native-inference)
+- [Tasks](https://superlinked.com/#tasks)
+- [Blog](https://superlinked.com/blog)
+- [Glossary](https://superlinked.com/glossary)
+- [Model catalog](https://superlinked.com/models)

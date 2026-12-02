@@ -1,0 +1,36 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+
+# Node
+node_modules/
+.npm-cache/
+
+# Local toolchains and research caches
+.uv-cache/
+.uv-python/
+.probe/
+.research-cache/
+
+# Secrets — never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+*.tmp
+.license.tmp
+
+# Locked local duplicate; the tracked copy lives in docs/scoring-criteria.csv
+Bifrost Track - Finalists - Scoring criteria.csv
