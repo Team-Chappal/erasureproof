@@ -8,7 +8,7 @@ That is a narrower frame than the scoring rubric we had been optimising (which g
 
 | The brief says | How Floorplan meets it | Status |
 |---|---|---|
-| **Pick a real engineering job** — writing or migrating code, reviewing PRs, testing, fixing CI, on-call | Fix failing tests in a real repository, end to end: triage → locate → patch → prove | chosen |
+| **Pick a real engineering job** — writing or migrating code, reviewing PRs, testing, fixing CI, on-call | Be the CI repair agent: ingest a real CI failure, classify it, reproduce it, patch it, prove it — across failure classes and repositories | chosen; case miner verified (3 cases in 12.7 s) |
 | **Work on something real**: 50,000+ lines, a running system, or real history | Target repo: `tobymao/sqlglot` — **165,016 Python LOC**, 260 files, **618 test functions**, MIT, 9,840★, pushed 2026-12-02 (verified by clone, not by claim) | verified |
 | **Use SIE** beyond a single embeddings call | Five primitives + `decide` + guard, each on a named step (table below) | to build |
 | **Do things through tools**: MCP or tool calls to search, edit, run tests, patch, open a PR | Our own MCP server: `search_code`, `read_file`, `apply_patch`, `run_tests`, `git_diff`, `open_pr` | to build |
@@ -19,9 +19,9 @@ That is a narrower frame than the scoring rubric we had been optimising (which g
 
 ## The job, stated concretely
 
-> Given a repository and a failing test, produce a patch that makes that test pass, prove the test failed before the patch and passes after it, prove the surrounding tests still pass, and refuse to claim success when any of that cannot be shown.
+> Given a repository and a real CI failure, work out what class of break it is, reproduce it, patch it through tools, and prove the repair: the failing test fails on the base commit, passes on the patch, and the surrounding tests still pass — or refuse to claim a fix.
 
-This is a real engineering job, it has an external oracle (the test suite, not a model's opinion), and its correctness is mechanically checkable — which is exactly what the brief's "shows that it worked" demands.
+That is a category of work, not one bug. The width comes from the failure taxonomy (behaviour/dialect, API/signature, collection/fixture, flaky/ordering) and from being repo-agnostic: the loop only needs a git repository, a test command and an oracle. The depth comes from the proof gate, which is the same for every class and cannot be satisfied by a model's opinion.
 
 ## Where SIE carries the work
 

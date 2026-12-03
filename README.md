@@ -1,14 +1,14 @@
 # Floorplan
 
-**An engineering agent that won't claim a fix it can't prove.**
+**From a red CI run to a proven fix — any repo, any failure class.**
 
-A floorplan is what you check the building against. Here the floorplan is the repository's test suite: the agent triages a real failing test, finds the code, patches it, and cannot finish until the failing test fails on the base commit, passes on its patch, and the neighbouring tests still pass — or it says it is not sure.
+A floorplan is what you check the building against. Here the floorplan is the repository's test suite: the agent takes a real CI failure, works out what kind of break it is, finds the code, patches it through tools, and cannot finish until the failing test fails on the base commit, passes on its patch, and the neighbouring tests still pass — or it says it is not sure.
 
-> **Status: day 1 — 2026-12-03.** The official Track 2 brief is aligned, and the target is verified rather than assumed: `tobymao/sqlglot`, **165,016 Python lines**, 260 files, **618 test functions**, whose oracle runs on this machine in **3.9 s** (28 tests, 1,052 subtests). The agent loop, MCP tool server and SIE integration are being built now. Every number below will be replaced by a measured one; the ones that do not move get published as not moving.
+> **Status: day 1 — 2026-12-03.** Brief aligned; target verified rather than assumed — `tobymao/sqlglot`, **165,016 Python lines**, 260 files, **618 test functions**, oracle running here in **3.9 s**. The case miner works: **3 real cases verified in 12.7 s** (60% of the candidates it examined), each proved by fail-on-base / pass-on-head. The agent loop, MCP tool server and SIE integration are being built now. Every number below will be replaced by a measured one; the ones that do not move get published as not moving.
 
 ## Workflow
 
-1. **Triage** a real failure: SIE `extract` pulls the error line, exception type and failing symbol out of the traceback; SIE `classify` labels the failure kind, which selects the repair strategy.
+1. **Ingest** a real failed CI run or failing test from the repository's history; SIE `extract` pulls the error line, exception type and failing symbol out of the traceback, and SIE `classify` labels the failure kind, which selects the repair strategy.
 2. **Locate** the code: SIE sparse + dense `encode` retrieves candidate files from 165k lines, `rerank` orders them against the failure, and the agent reads the top candidates through MCP tools.
 3. **Plan and patch** through tools — `search_code`, `read_file`, `apply_patch`, `run_tests`, `git_diff` — never by editing files directly. A frontier LLM plans; SIE `decide` picks among measured strategies.
 4. **Prove**: the same test must fail on base and pass on the patch, neighbours must not regress, and the run repeats three times so a flaky pass cannot be mistaken for a fix.
@@ -25,6 +25,19 @@ When any link in that chain breaks, the agent **stops and reports uncertainty** 
 ## Action
 
 Floorplan runs the job end to end through its MCP server. Four things can happen to a tool call: it is **executed**, **refused by the allowlist**, **refused by the destructive-action blocker**, or **held for human approval**. Every outcome is logged. The proof gate is the product: a patch without a fail-on-base / pass-on-head / no-regression transcript is not a fix, it is a hypothesis.
+
+## Breadth
+
+One loop, four failure classes, more than one repository — the width the brief asks for, without giving up a hard oracle.
+
+| Failure class | What the agent has to work out |
+|---|---|
+| Behaviour / dialect bug | the output is wrong; the failing test encodes the correct behaviour |
+| API / signature change | an import or attribute no longer exists; the test catches the break |
+| Collection / fixture error | the test cannot even start; the cause is elsewhere in the repo |
+| Flaky / ordering failure | the failure is not deterministic; the agent must not "fix" a coin flip |
+
+A case is admitted only when the repository's own history proves both halves: the test **fails on the base commit** and **passes after the real upstream fix**. [`tools/mine_cases.py`](tools/mine_cases.py) performs that construction, so the corpus is reproducible from history rather than hand-written.
 
 ## Proof
 
