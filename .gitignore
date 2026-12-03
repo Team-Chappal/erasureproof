@@ -18,6 +18,10 @@ node_modules/
 .probe/
 .research-cache/
 
+# Target repositories cloned as agent input, and run artifacts
+.repos/
+runs/
+
 # Secrets — never commit these
 .env
 .env.*
