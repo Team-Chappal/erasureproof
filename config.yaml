@@ -68,14 +68,13 @@ sie:
     embed: BAAI/bge-m3
     rerank: Qwen/Qwen3-Reranker-0.6B
     classify: knowledgator/gliclass-instruct-large-v1.0
-    guard_input: fastino/gliguard-LLMGuardrails-300M
+    guard_input: Qwen/Qwen3Guard-Gen-4B
     guard_output: Qwen/Qwen3Guard-Gen-4B
   pii_labels: [person, email, phone number, street address, city, postcode]
   thresholds:
     entity_min_score: 0.5
     name_similarity: 0.82
     address_similarity: 0.80
-    injection: 0.80
 
 llm:
   # Tried in order. A provider that fails (credits, capacity, network) falls through to the next.

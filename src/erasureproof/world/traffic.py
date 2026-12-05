@@ -109,7 +109,7 @@ class Customer(Browser):
                 "line4": self.p.city,
                 "postcode": self.p.postcode,
                 "phone_number": self.p.phone,
-                "notes": "",
+                "notes": self.p.delivery_note,
             },
         )
         self.follow(r)

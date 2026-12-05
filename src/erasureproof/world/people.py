@@ -20,6 +20,8 @@ class Person:
     city: str
     postcode: str
     password: str = "Erasure-Proof-2026!"
+    # What the customer types into the checkout's delivery-instructions box.
+    delivery_note: str = ""
     # Free-text a staff member writes on the person's order in the dashboard.
     staff_note: str | None = None
     # Extra spellings of the person that the world writes into stores, used only by the gold-set oracle.
@@ -39,6 +41,7 @@ ALICE = Person(
     line1="Flat 4, 12 Rosewood Lane",
     city="Manchester",
     postcode="M14 5TQ",
+    delivery_note="If nobody answers, leave it with the porter and text Ms Murphy on 0161-496-0123.",
     staff_note=(
         "Spoke to Alice Murphy about the courier delay. She asked for updates at "
         "alice dot murphy at example dot test or on 01614960123. Parcel to go to "
