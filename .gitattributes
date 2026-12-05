@@ -3,3 +3,6 @@
 *.png binary
 *.jpg binary
 *.pdf binary
+
+# Published evidence is hashed byte for byte: never convert its line endings.
+verified-run/** -text
