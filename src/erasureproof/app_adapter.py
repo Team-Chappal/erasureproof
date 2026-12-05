@@ -30,9 +30,7 @@ def list_customers(db: Path) -> list[Candidate]:
     con = _con(db)
     try:
         out = []
-        for u in con.execute(
-            "select id, email, first_name, last_name from auth_user where is_staff = 0 order by id"
-        ):
+        for u in con.execute("select id, email, first_name, last_name from auth_user where is_staff = 0 order by id"):
             orders = con.execute(
                 "select o.number, s.phone_number from order_order o "
                 "left join order_shippingaddress s on s.id = o.shipping_address_id where o.user_id = ?",
@@ -106,3 +104,23 @@ def user_exists(db: Path, user_id: int) -> bool:
         return con.execute("select 1 from auth_user where id = ?", (user_id,)).fetchone() is not None
     finally:
         con.close()
+
+
+def linked_row_keys(db: Path, order_numbers: list[str]) -> list[str]:
+    """Database rows that belong to the subject's own orders: shipping/billing address, notes, lines."""
+    from erasureproof.policy.holds import order_row_keys
+
+    return sorted(order_row_keys(db, order_numbers))
+
+
+def full_identity(db: Path, user_id: int, subject: str) -> Identity:
+    """trace_identity plus the two facts attribution needs: is the name shared, which rows are theirs."""
+    from erasureproof.detect.identity import norm_text
+
+    ident = trace_identity(db, user_id, subject)
+    names = {norm_text(n) for n in ident.full_names}
+    ident.shared_name = any(
+        c.user_id != user_id and norm_text(f"{c.first_name} {c.last_name}") in names for c in list_customers(db)
+    )
+    ident.linked_rows = linked_row_keys(db, ident.order_numbers)
+    return ident

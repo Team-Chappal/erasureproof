@@ -47,9 +47,15 @@ class Survivor:
     held_by: str | None = None
 
     def view(self) -> dict:
-        return {"survivor_id": self.sid, "store": self.store, "location": self.location, "field": self.field,
-                "pii_types": self.pii_types, "redacted_text": self.redacted[:400],
-                **({"held_by": self.held_by} if self.held_by else {})}
+        return {
+            "survivor_id": self.sid,
+            "store": self.store,
+            "location": self.location,
+            "field": self.field,
+            "pii_types": self.pii_types,
+            "redacted_text": self.redacted[:400],
+            **({"held_by": self.held_by} if self.held_by else {}),
+        }
 
 
 @dataclass

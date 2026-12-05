@@ -22,6 +22,8 @@ from erasureproof.proof.score import score_bundle
 from erasureproof.world.people import PEOPLE
 
 MARK = re.compile(r"<!--ep:([\w.\-\[\]]+)-->(.*?)<!--/ep-->")
+PIN = re.compile(r"(bundle-manifest sha256: `)(sha256:[0-9a-f]{64}|pending)(`)")
+HEAD_PIN = re.compile(r"(audit head: `)(sha256:[0-9a-f]{64}|pending)(`)")
 
 
 def lookup(numbers: dict, path: str):
@@ -44,18 +46,51 @@ def verify_bundle(bundle: Path, readme: Path | None = None) -> list[tuple[str, b
         return [("bundle manifest present", False, str(man_p))]
     man = json.loads(man_p.read_text(encoding="utf-8"))
 
-    bad = [rel for rel, h in man["files"].items()
-           if not (bundle / rel).exists() or sha256_bytes((bundle / rel).read_bytes()) != h]
-    extra = [p.relative_to(bundle).as_posix() for p in bundle.rglob("*") if p.is_file()
-             and p.name != "bundle-manifest.json" and p.relative_to(bundle).as_posix() not in man["files"]]
-    results.append(("artifact hashes match the manifest", not bad and not extra,
-                    f"{len(man['files'])} files" if not bad and not extra else f"changed: {bad[:3]} unlisted: {extra[:3]}"))
+    bad = [
+        rel
+        for rel, h in man["files"].items()
+        if not (bundle / rel).exists() or sha256_bytes((bundle / rel).read_bytes()) != h
+    ]
+    extra = [
+        p.relative_to(bundle).as_posix()
+        for p in bundle.rglob("*")
+        if p.is_file() and p.name != "bundle-manifest.json" and p.relative_to(bundle).as_posix() not in man["files"]
+    ]
+    results.append(
+        (
+            "artifact hashes match the manifest",
+            not bad and not extra,
+            f"{len(man['files'])} files" if not bad and not extra else f"changed: {bad[:3]} unlisted: {extra[:3]}",
+        )
+    )
 
     ok, msg = verify_chain(bundle / "demo" / "audit.jsonl")
     results.append(("audit log hash chain intact", ok, msg))
+    if readme and readme.exists():
+        # The README is outside the bundle: it pins the manifest hash and the audit head, so a bundle
+        # rewritten as a whole (new files, new manifest, truncated log) no longer matches what was published.
+        txt = readme.read_text(encoding="utf-8")
+        pinned = re.search(r"bundle-manifest sha256: `(sha256:[0-9a-f]{64})`", txt)
+        head_pin = re.search(r"audit head: `(sha256:[0-9a-f]{64})`", txt)
+        actual = sha256_bytes(man_p.read_bytes())
+        last = [
+            json.loads(l) for l in (bundle / "demo" / "audit.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()
+        ]
+        head_ok = bool(head_pin) and bool(last) and last[-1]["hash"] == head_pin.group(1)
+        results.append(
+            (
+                "bundle pinned by the README (manifest hash, audit head)",
+                bool(pinned) and pinned.group(1) == actual and head_ok,
+                "pinned"
+                if pinned and pinned.group(1) == actual and head_ok
+                else f"README pins {pinned.group(1)[:20] if pinned else None}..., bundle is {actual[:20]}...",
+            )
+        )
 
     audit = [json.loads(l) for l in (bundle / "demo" / "audit.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
     rc_events = {e.get("label"): e.get("receipt_sha256") for e in audit if e.get("event") == "receipt"}
+    chain_index = {e["hash"]: i for i, e in enumerate(audit)}
+    receipt_pos = {e.get("label"): i for i, e in enumerate(audit) if e.get("event") == "receipt"}
     rc_ok, rc_msgs = True, []
     diff_ok, diff_msgs = True, []
     for r in sorted((bundle / "demo" / "cases").glob("*/receipt.json")):
@@ -64,6 +99,10 @@ def verify_bundle(bundle: Path, readme: Path | None = None) -> list[tuple[str, b
         if rc_events.get(rc.label) != sha256_text(text):
             rc_ok = False
             rc_msgs.append(f"{rc.label}: receipt hash not in audit log")
+        head = rc.hashes.get("audit_head")
+        if head not in chain_index or chain_index[head] >= receipt_pos.get(rc.label, -1):
+            rc_ok = False
+            rc_msgs.append(f"{rc.label}: the audit head the receipt cites is not the entry before its anchor")
         for rep in rc.code_repairs:
             if rep.status != "verified":
                 continue
@@ -71,13 +110,20 @@ def verify_bundle(bundle: Path, readme: Path | None = None) -> list[tuple[str, b
             if not any(sha256_bytes(d.read_bytes()) == rep.diff_sha256 for d in diffs):
                 diff_ok = False
                 diff_msgs.append(f"{rc.label}: no diff file matches {rep.diff_sha256[:20]}")
-    results.append(("receipts valid and anchored in the audit log", rc_ok, "; ".join(rc_msgs) or f"{len(rc_events)} receipts"))
+    results.append(
+        ("receipts valid and anchored in the audit log", rc_ok, "; ".join(rc_msgs) or f"{len(rc_events)} receipts")
+    )
     results.append(("repair diffs match receipt hashes", diff_ok, "; ".join(diff_msgs) or "ok"))
 
     numbers = score_bundle(bundle)
     published = json.loads((bundle / "numbers.json").read_text(encoding="utf-8"))
-    results.append(("score.py recomputes numbers.json", numbers == published,
-                    "identical" if numbers == published else "recomputed numbers differ from numbers.json"))
+    results.append(
+        (
+            "score.py recomputes numbers.json",
+            numbers == published,
+            "identical" if numbers == published else "recomputed numbers differ from numbers.json",
+        )
+    )
     if readme and readme.exists():
         marks = MARK.findall(readme.read_text(encoding="utf-8"))
         wrong = []
@@ -87,19 +133,28 @@ def verify_bundle(bundle: Path, readme: Path | None = None) -> list[tuple[str, b
                     wrong.append(f"{key}: README {shown!r} vs {fmt(lookup(numbers, key))!r}")
             except (KeyError, IndexError, ValueError):
                 wrong.append(f"{key}: not in numbers.json")
-        results.append(("README numbers match score.py", not wrong, f"{len(marks)} markers" if not wrong else "; ".join(wrong[:3])))
+        results.append(
+            ("README numbers match score.py", not wrong, f"{len(marks)} markers" if not wrong else "; ".join(wrong[:3]))
+        )
 
-    needles = []
-    for p in PEOPLE.values():
-        needles += [p.email, p.full_name if p.key != "bob_b" else "", p.line1, p.phone]
-    needles = [n.lower() for n in needles if n]
+    from erasureproof.evaluation.gold import surface_forms
+    from erasureproof.proof.receipt import assert_no_raw_pii
+
+    needles = sorted({f for p in PEOPLE.values() for f, _ in surface_forms(p)})
     leaks = []
     for f in bundle.rglob("*"):
         if f.is_file() and f.suffix in (".json", ".jsonl", ".md", ".diff", ".patch", ".txt", ".html"):
-            low = f.read_text(encoding="utf-8", errors="ignore").lower()
-            leaks += [f"{f.relative_to(bundle).as_posix()}" for n in needles if n in low]
-    results.append(("no raw customer identifiers in published files", not leaks,
-                    "clean" if not leaks else f"found in {sorted(set(leaks))[:4]}"))
+            try:
+                assert_no_raw_pii(f.read_text(encoding="utf-8", errors="ignore"), needles)
+            except ValueError:
+                leaks.append(f.relative_to(bundle).as_posix())
+    results.append(
+        (
+            "no raw customer identifiers in published files",
+            not leaks,
+            "clean" if not leaks else f"found in {sorted(set(leaks))[:4]}",
+        )
+    )
     return results
 
 

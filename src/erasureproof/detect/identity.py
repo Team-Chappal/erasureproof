@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from erasureproof.config import sha256_text
+from erasureproof.config import pii_hash
 
 
 def norm_email(s: str) -> str:
@@ -48,6 +48,10 @@ class Identity:
     postcodes: list[str] = field(default_factory=list)
     user_ids: list[int] = field(default_factory=list)
     order_numbers: list[str] = field(default_factory=list)
+    # True when another customer has the same full name: a name alone then proves nothing.
+    shared_name: bool = False
+    # Database rows ('table:rowid') that belong to this subject's own orders.
+    linked_rows: list[str] = field(default_factory=list)
 
     @property
     def full_names(self) -> list[str]:
@@ -65,8 +69,11 @@ class Identity:
     def normalized(self) -> Identity:
         addrs = list(
             dict.fromkeys(
-                (l.strip(), (self.cities[i] if i < len(self.cities) else "").strip(),
-                 (self.postcodes[i] if i < len(self.postcodes) else "").strip())
+                (
+                    l.strip(),
+                    (self.cities[i] if i < len(self.cities) else "").strip(),
+                    (self.postcodes[i] if i < len(self.postcodes) else "").strip(),
+                )
                 for i, l in enumerate(self.lines)
                 if l
             )
@@ -82,13 +89,15 @@ class Identity:
             postcodes=[a[2] for a in addrs],
             user_ids=sorted(set(self.user_ids)),
             order_numbers=sorted(set(self.order_numbers)),
+            shared_name=self.shared_name,
+            linked_rows=sorted(set(self.linked_rows)),
         )
 
     def public(self) -> dict:
         """A PII-free summary for logs and receipts."""
         return {
             "subject": self.subject,
-            "email_sha256": [sha256_text(e) for e in self.emails],
+            "email_hmac": [pii_hash(e) for e in self.emails],
             "identifier_counts": {
                 "emails": len(self.emails),
                 "phones": len(self.phones),

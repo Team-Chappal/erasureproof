@@ -34,7 +34,7 @@ def discover_stores(cfg: Config) -> dict[str, StoreAdapter]:
     inbound = cfg.path(cfg.discovery["inbound"])
     if inbound.exists():
         for f in sorted(p for p in inbound.rglob("*") if p.is_file()):
-            name = f"inbound/{f.name}"
+            name = f"inbound/{f.relative_to(inbound).as_posix()}"
             # Discovered files start as P0: a store nobody declared is the riskiest kind.
             spec = StoreSpec(adapter="generic_file", path=str(f), priority="P0")
             stores[name] = GenericFileAdapter(name=name, spec=spec, origin="discovered")

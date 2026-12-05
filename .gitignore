@@ -38,3 +38,6 @@ sandbox/
 Thumbs.db
 *.tmp
 .license.tmp
+
+# Local key for published PII hashes
+.hash-key

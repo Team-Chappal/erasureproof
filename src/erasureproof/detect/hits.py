@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
 
-from erasureproof.config import sha256_text
+from erasureproof.config import pii_hash
 
 
 @dataclass(frozen=True)
@@ -15,7 +15,7 @@ class Hit:
     pii_type: str  # email | phone | name | address | postcode
     start: int
     end: int
-    value_sha256: str
+    value_hmac: str
     confidence: float
     detector: str  # exact | column | regex | sie:extract | sie:embed
 
@@ -31,7 +31,7 @@ def make_hit(store, location, fld, pii_type, start, end, text, confidence, detec
         pii_type=pii_type,
         start=start,
         end=end,
-        value_sha256=sha256_text(text[start:end].lower()),
+        value_hmac=pii_hash(text[start:end].lower()),
         confidence=round(float(confidence), 4),
         detector=detector,
     )
@@ -74,9 +74,7 @@ def dedupe(hits: list[Hit]) -> list[Hit]:
     best: dict[tuple, Hit] = {}
     for h in sorted(hits, key=lambda h: -h.confidence):
         key = (h.location, h.pii_type)
-        clash = next(
-            (k for k, v in best.items() if k[:2] == key and v.start < h.end and h.start < v.end), None
-        )
+        clash = next((k for k, v in best.items() if k[:2] == key and v.start < h.end and h.start < v.end), None)
         if clash is None:
             best[(*key, h.start, h.end)] = h
     return sorted(best.values(), key=lambda h: (h.store, h.location, h.start))

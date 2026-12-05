@@ -37,9 +37,11 @@ testpaths = ["tests"]
 addopts = "-q -p no:cacheprovider"
 
 [tool.ruff]
-line-length = 110
+line-length = 125
 target-version = "py312"
 src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]
+# B008: typer declares options as call defaults by design. E741: `l` for "location"/"line" in short comprehensions.
+ignore = ["B008", "E741"]

@@ -108,8 +108,17 @@ class Sie:
                 missing.append(i)
         if len(missing) < len(payloads):
             t = time.time()
-            self._log(role, primitive, model, len(payloads) - len(missing), t, 0, True,
-                      [payloads[i] for i in range(len(payloads)) if i not in missing], "cache")
+            self._log(
+                role,
+                primitive,
+                model,
+                len(payloads) - len(missing),
+                t,
+                0,
+                True,
+                [payloads[i] for i in range(len(payloads)) if i not in missing],
+                "cache",
+            )
         for start in range(0, len(missing), self.BATCH):
             idx = missing[start : start + self.BATCH]
             t = time.time()
@@ -213,10 +222,18 @@ class Sie:
         self._put(path, res)
         usage = res.get("usage") or {}
         current_ledger().record(
-            provider="sie", role=role, primitive="generate", model=model, items=1,
-            latency_ms=round((time.time() - t) * 1000, 1), credits=_credits(res), cached=False,
-            prompt_tokens=usage.get("prompt_tokens", 0), completion_tokens=usage.get("completion_tokens", 0),
-            input_sha256=sha256_text(canonical_json(payload)), output_sha256=sha256_text(canonical_json(res)),
+            provider="sie",
+            role=role,
+            primitive="generate",
+            model=model,
+            items=1,
+            latency_ms=round((time.time() - t) * 1000, 1),
+            credits=_credits(res),
+            cached=False,
+            prompt_tokens=usage.get("prompt_tokens", 0),
+            completion_tokens=usage.get("completion_tokens", 0),
+            input_sha256=sha256_text(canonical_json(payload)),
+            output_sha256=sha256_text(canonical_json(res)),
         )
         return res
 

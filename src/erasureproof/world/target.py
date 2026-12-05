@@ -70,9 +70,7 @@ def django_env(cfg: Config) -> dict[str, str]:
 
 
 def run_django_script(cfg: Config, module: str, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(
-        [PY, "-m", module, *args], env=django_env(cfg), capture_output=True, text=True, cwd=cfg.worktree
-    )
+    return subprocess.run([PY, "-m", module, *args], env=django_env(cfg), capture_output=True, text=True, cwd=cfg.worktree)
 
 
 class Shop:
@@ -90,14 +88,14 @@ class Shop:
     def start(self, timeout: float = 90) -> None:
         self.stop_stale()
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
-        out = open(self.log_path, "ab")
-        self.proc = subprocess.Popen(
-            [PY, "-m", "django", "runserver", f"{self.cfg.app.host}:{self.cfg.app.port}", "--noreload"],
-            env=django_env(self.cfg),
-            cwd=self.cfg.worktree,
-            stdout=out,
-            stderr=subprocess.STDOUT,
-        )
+        with open(self.log_path, "ab") as out:  # the child process keeps its own handle
+            self.proc = subprocess.Popen(
+                [PY, "-m", "django", "runserver", f"{self.cfg.app.host}:{self.cfg.app.port}", "--noreload"],
+                env=django_env(self.cfg),
+                cwd=self.cfg.worktree,
+                stdout=out,
+                stderr=subprocess.STDOUT,
+            )
         deadline = time.time() + timeout
         while time.time() < deadline:
             if self.proc.poll() is not None:

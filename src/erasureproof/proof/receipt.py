@@ -75,8 +75,15 @@ EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 
 
 def assert_no_raw_pii(text: str, forbidden: list[str]) -> None:
-    """Receipts must never contain a subject's raw identifiers."""
+    """Published artifacts must never contain a customer's raw identifiers (phones compared digit-for-digit)."""
     low = text.lower()
+    digits = re.sub(r"(?<=\d)[\s\-().]+(?=\d)", "", low)
     for f in forbidden:
-        if f and f.lower() in low:
-            raise ValueError("receipt contains a raw identifier")
+        if not f:
+            continue
+        fl = f.lower()
+        if fl in low:
+            raise ValueError("artifact contains a raw identifier")
+        fd = re.sub(r"\D", "", fl)
+        if len(fd) >= 10 and fd == re.sub(r"[\s\-().+]", "", fl).lstrip("+") and fd in digits:
+            raise ValueError("artifact contains a raw phone number")

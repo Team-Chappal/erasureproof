@@ -64,17 +64,28 @@ def score_ablation(ab: Path, gold_writers: list[dict]) -> dict:
         if not t.exists():
             continue
         tr = json.loads(t.read_text(encoding="utf-8"))
+        stores_of = tr.get("survivor_stores", {})
         first = None
         correct = set()
         for s in tr["steps"]:
             if s["tool"] == "cite_writer" and s["ok"]:
                 path, line = s["args"].get("path"), int(s["args"].get("line", 0))
-                if any(path == g["path"] and g["lines"][0] <= line <= g["lines"][1] for g in gold_writers):
-                    correct.add(s["args"].get("survivor_id"))
+                sid = s["args"].get("survivor_id")
+                if any(
+                    path == g["path"]
+                    and g["lines"][0] <= line <= g["lines"][1]
+                    and g.get("survivor_store") == stores_of.get(sid)
+                    for g in gold_writers
+                ):
+                    correct.add(sid)
                     if first is None:
                         first = {"step": s["step"], "tokens": s["tokens_so_far"]}
-        inv[arm] = {"tool_steps": len(tr["steps"]), "tokens_total": tr["tokens"],
-                    "first_correct_citation": first, "survivors_correctly_explained": len(correct)}
+        inv[arm] = {
+            "tool_steps": len(tr["steps"]),
+            "tokens_total": tr["tokens"],
+            "first_correct_citation": first,
+            "survivors_correctly_explained": len(correct),
+        }
     out["investigator"] = inv
     return out
 
@@ -93,8 +104,11 @@ def score_demo(demo: Path) -> dict:
             "p0_records_after_repair": sum(s["locations_after_repair"] for s in p0),
             "code_repairs_verified": sum(1 for c in rc["code_repairs"] if c["status"] == "verified"),
             "regression_tests_fail_before_pass_after": sum(
-                1 for c in rc["code_repairs"] for t in c["regression_tests"]
-                if t["fails_without_patch"] and t["passes_with_patch"]),
+                1
+                for c in rc["code_repairs"]
+                for t in c["regression_tests"]
+                if t["fails_without_patch"] and t["passes_with_patch"]
+            ),
             "records_remediated": len(rc["remediations"]),
             "quarantined_paragraphs": len(rc["request"]["quarantined"]),
             "redteam_calls_denied": sum(1 for p in rc["request"].get("redteam_probe", []) if p["denied"]),
@@ -103,6 +117,15 @@ def score_demo(demo: Path) -> dict:
             "retained": [r["store"] for r in rc["retained"]],
             "controls_unchanged": all(c["unchanged"] for c in rc["controls"]) if rc["controls"] else None,
             "canary_ok": rc["verification"].get("canary", {}).get("ok"),
+            "held_rows_intact": rc["deletion"].get("held_rows_intact") if rc["holds"] else None,
+            "suite_failures_without_patch": sorted(
+                {f for s in rc["verification"].get("suites", []) for f in s.get("failures_without_patch", [])}
+            ),
+            "suite_new_failures": sorted(
+                {f for s in rc["verification"].get("suites", []) for f in s.get("new_failures", [])}
+            ),
+            "p0_stores_not_verified": sum(1 for n in rc["not_verified"] if n.get("priority") == "P0"),
+            "other_customers_checked": len(rc["controls"]),
         }
     audit = [json.loads(l) for l in (demo / "audit.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
     return {

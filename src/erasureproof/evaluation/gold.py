@@ -33,8 +33,12 @@ def surface_forms(p: Person) -> list[tuple[str, str]]:
     forms = [(p.email, "email"), (p.full_name, "name"), (p.line1, "address"), (p.postcode, "postcode")]
     forms += [(f, "phone") for f in phone_forms(p)]
     extra = {
-        "alice": [("alice dot murphy at example dot test", "email"), ("Ms Murphy", "name"), ("A. Murphy", "name"),
-                  ("Rosewood Ln", "address")],
+        "alice": [
+            ("alice dot murphy at example dot test", "email"),
+            ("Ms Murphy", "name"),
+            ("A. Murphy", "name"),
+            ("Rosewood Ln", "address"),
+        ],
         "dave": [("D. Okafor", "name")],
     }
     forms += extra.get(p.key, [])
@@ -54,14 +58,20 @@ class GoldOccurrence:
         return (self.subject, self.store, self.location, self.start, self.end)
 
 
-def oracle(stores: dict[str, StoreAdapter], subject: str) -> list[GoldOccurrence]:
+def oracle(stores: dict[str, StoreAdapter], subject: str, orders: dict[str, str] | None = None) -> list[GoldOccurrence]:
+    """`orders` maps person key -> order number (from sandbox/world.json): privileged world knowledge."""
+    from erasureproof.detect.scan import group_key
+    from erasureproof.policy.holds import order_row_keys
+
     p = PEOPLE[subject]
+    shared = any(o.key != p.key and o.full_name == p.full_name for o in PEOPLE.values())
     forms = surface_forms(p)
     out: list[GoldOccurrence] = []
     for name, store in stores.items():
         if not store.health().ok:
             continue
         recs = list(store.records())
+        found: list[GoldOccurrence] = []
         rows: dict[str, dict] = {}
         for r in recs:
             low = r.text.lower()
@@ -72,7 +82,7 @@ def oracle(stores: dict[str, StoreAdapter], subject: str) -> list[GoldOccurrence
                 while i != -1:
                     if not any(s < i + len(t) and i < e for s, e in taken):
                         taken.append((i, i + len(t)))
-                        out.append(GoldOccurrence(subject, name, r.location, kind, i, i + len(t)))
+                        found.append(GoldOccurrence(subject, name, r.location, kind, i, i + len(t)))
                     i = low.find(t, i + 1)
             if r.field in FIRST_COLS | LAST_COLS:
                 rows.setdefault(r.location.rsplit(":", 1)[0], {})[r.field] = r
@@ -80,7 +90,17 @@ def oracle(stores: dict[str, StoreAdapter], subject: str) -> list[GoldOccurrence
             f, l = cols.get("first_name"), cols.get("last_name")
             if f and l and f.text.strip() == p.first_name and l.text.strip() == p.last_name:
                 for r in (f, l):
-                    out.append(GoldOccurrence(subject, name, r.location, "name", 0, len(r.text)))
+                    found.append(GoldOccurrence(subject, name, r.location, "name", 0, len(r.text)))
+        if shared:
+            # A shared name belongs to this person only where something of theirs alone sits beside it.
+            order_no = (orders or {}).get(subject)
+            anchored = {group_key(store.kind, g.location) for g in found if g.pii_type != "name"}
+            anchored |= {group_key(store.kind, r.location) for r in recs if order_no and order_no in r.text}
+            if order_no and name == "db":
+                linked = set(order_row_keys(store.path, [order_no]))
+                anchored |= {group_key(store.kind, r.location) for r in recs if group_key(store.kind, r.location) in linked}
+            found = [g for g in found if g.pii_type != "name" or group_key(store.kind, g.location) in anchored]
+        out += found
     return sorted(set(out), key=lambda g: g.key())
 
 

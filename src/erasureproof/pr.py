@@ -31,6 +31,13 @@ def _run(cmd: list[str], cwd: Path | None = None, check: bool = True) -> str:
     return r.stdout.strip()
 
 
+def _assert_writable(cfg: Config) -> None:
+    from erasureproof.policy.rules import kill_engaged
+
+    if kill_engaged(cfg.path(cfg.policy.kill_file)):
+        raise PrError("kill switch engaged: nothing is pushed")
+
+
 def pr_body(bundle: Path) -> str:
     numbers = json.loads((bundle / "numbers.json").read_text(encoding="utf-8"))
     lines = [
@@ -48,13 +55,21 @@ def pr_body(bundle: Path) -> str:
         lines.append(f"- {subj.replace('[PATCH] ', '')}")
     lines += ["", "## Evidence", ""]
     for label, c in numbers["demo"]["cases"].items():
-        lines.append(f"- `{label}`: outcome **{c['outcome']}**; P0 stores holding the customer after the app's own "
-                     f"deletion: {c['p0_stores_dirty_after_app_deletion']}, after repair: {c['p0_stores_dirty_after_repair']}; "
-                     f"regression tests failing before and passing after: {c['regression_tests_fail_before_pass_after']}")
-    lines += ["", "Each regression test was run with the source patch reversed (must fail) and applied (must pass).",
-              "Oscar's test modules for the touched apps were run on SQLite; the only failures are two concurrency",
-              "tests that fail identically on the unpatched commit.", "",
-              "Synthetic data only. Opened by ErasureProof on a fork for review; not a request to merge upstream as-is."]
+        lines.append(
+            f"- `{label}`: outcome **{c['outcome']}**; P0 stores holding the customer after the app's own "
+            f"deletion: {c['p0_stores_dirty_after_app_deletion']}, after repair: {c['p0_stores_dirty_after_repair']}; "
+            f"regression tests failing before and passing after: {c['regression_tests_fail_before_pass_after']}"
+        )
+    lines += [
+        "",
+        "Each regression test was run with the source patch reversed (it must fail, and not on an import or",
+        "setup error) and applied (it must pass). Oscar's test modules for the touched apps were run with and",
+        "without the patch at the same time; failures present in both runs are not attributed to the patch:",
+    ]
+    for label, c in numbers["demo"]["cases"].items():
+        if c.get("suite_failures_without_patch"):
+            lines.append(f"- `{label}`: " + ", ".join(f"`{t}`" for t in c["suite_failures_without_patch"]))
+    lines += ["", "Synthetic data only. Opened by ErasureProof on a fork for review; not a request to merge upstream as-is."]
     return "\n".join(lines)
 
 
@@ -63,8 +78,9 @@ def open_pr(cfg: Config, bundle: Path, approver: Approver, audit: AuditLog, log=
     repo = f"{owner}/{cfg.pr.upstream.split('/', 1)[1]}"
     if cfg.pr.never_target_upstream and repo.lower() == cfg.pr.upstream.lower():
         raise PrError("refusing to open a pull request against upstream")
-    branch = _run(["git", "rev-parse", "--abbrev-ref", "HEAD"], cfg.worktree)
-    head = _run(["git", "rev-parse", "HEAD"], cfg.worktree)
+    branch = "erasureproof/fix-erasure"
+    src = cfg.path(cfg.target.source_dir)
+    head = json.loads((bundle / "demo" / "manifest.json").read_text(encoding="utf-8"))["target"]["agent_branch_head"]
     if head.startswith(cfg.target.commit):
         raise PrError("the agent branch has no commits to propose")
     body = pr_body(bundle)
@@ -74,19 +90,38 @@ def open_pr(cfg: Config, bundle: Path, approver: Approver, audit: AuditLog, log=
     title = "Erase customer data that survives account deletion"
     payload = json.dumps({"repo": repo, "branch": branch, "head": head, "body": sha256_text(body)}, sort_keys=True)
     a = approver.request("open_pr", repo, payload, f"push {branch} ({head[:10]}) to {repo} and open a PR\n\n{body[:1500]}")
-    audit.append(actor="orchestrator", tool="open_pr", decision="allowed" if a.granted else "denied",
-                 rule=None if a.granted else "approval", approval={"payload_sha256": a.payload_sha256,
-                                                                    "approver": a.approver, "binding": a.binding})
+    audit.append(
+        actor="orchestrator",
+        tool="open_pr",
+        decision="allowed" if a.granted else "denied",
+        rule=None if a.granted else "approval",
+        approval={"payload_sha256": a.payload_sha256, "approver": a.approver, "binding": a.binding},
+    )
     if not a.granted:
         raise PrError("open_pr was not approved")
+    _assert_writable(cfg)
     if subprocess.run(["gh", "repo", "view", repo], capture_output=True).returncode != 0:
         log(f"pr: creating fork {repo}")
         _run(["gh", "repo", "fork", cfg.pr.upstream, "--clone=false", "--default-branch-only"])
     token = _run(["gh", "auth", "token"])
     basic = base64.b64encode(f"x-access-token:{token}".encode()).decode()
     log(f"pr: pushing {branch} to {repo}")
-    _run(["git", "-c", f"http.https://github.com/.extraheader=AUTHORIZATION: basic {basic}", "push",
-          f"https://github.com/{repo}.git", f"HEAD:refs/heads/{branch}"], cfg.worktree)
+    # The credential goes through this one process's environment: not argv, not git config.
+    env = {
+        **os.environ,
+        "GIT_CONFIG_COUNT": "1",
+        "GIT_CONFIG_KEY_0": "http.https://github.com/.extraheader",
+        "GIT_CONFIG_VALUE_0": f"AUTHORIZATION: basic {basic}",
+    }
+    r = subprocess.run(
+        ["git", "push", f"https://github.com/{repo}.git", f"{head}:refs/heads/{branch}"],
+        cwd=src,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    if r.returncode != 0:
+        raise PrError("git push failed: " + (r.stderr or r.stdout).replace(token, "***").replace(basic, "***")[:400])
     base = _run(["gh", "repo", "view", repo, "--json", "defaultBranchRef", "--jq", ".defaultBranchRef.name"])
     body_file = cfg.path(".tmp/pr-body.md")
     body_file.write_text(body, encoding="utf-8")
@@ -95,7 +130,22 @@ def open_pr(cfg: Config, bundle: Path, approver: Approver, audit: AuditLog, log=
         url = existing
         _run(["gh", "pr", "edit", url, "--body-file", str(body_file)], check=False)
     else:
-        url = _run(["gh", "pr", "create", "--repo", repo, "--base", base, "--head", branch, "--title", title,
-                    "--body-file", str(body_file)])
+        url = _run(
+            [
+                "gh",
+                "pr",
+                "create",
+                "--repo",
+                repo,
+                "--base",
+                base,
+                "--head",
+                branch,
+                "--title",
+                title,
+                "--body-file",
+                str(body_file),
+            ]
+        )
     audit.append(actor="orchestrator", event="pr_opened", repo=repo, branch=branch, head=head, url=url)
     return url

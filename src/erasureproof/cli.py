@@ -21,8 +21,11 @@ def main() -> None:
 
 
 def _log(msg: str) -> None:
-    style = "red" if any(w in msg for w in ("DENIED", "QUARANTINED", "STOP", "REJECTED", "FAIL")) else (
-        "green" if any(w in msg for w in ("PASS", "verified", "untouched", "erased")) else "")
+    style = (
+        "red"
+        if any(w in msg for w in ("DENIED", "QUARANTINED", "STOP", "REJECTED", "FAIL"))
+        else ("green" if any(w in msg for w in ("PASS", "verified", "untouched", "erased")) else "")
+    )
     console.print(msg, style=style or None, markup=False, soft_wrap=True)
 
 
@@ -60,8 +63,12 @@ def demo(
         drop_surprise(cfg)
     run = Run(cfg, _run_dir(f"demo-{arm}"), arm=arm, approval="auto" if yes else "interactive", log=_log)
     try:
-        for case, conf, label in (("alice", None, "1-alice"), ("bob", None, "2-bob-ask"),
-                                  ("bob", BOB_A.email, "3-bob-confirmed"), ("carol", None, "4-carol")):
+        for case, conf, label in (
+            ("alice", None, "1-alice"),
+            ("bob", None, "2-bob-ask"),
+            ("bob", BOB_A.email, "3-bob-confirmed"),
+            ("carol", None, "4-carol"),
+        ):
             console.rule(f"case {label}")
             run.run_case(case, confirm_email=conf, label=label)
         console.rule("idempotency: Alice's ticket again")
@@ -75,8 +82,12 @@ def demo(
 
 
 @app.command()
-def case(name: str, confirm: str = typer.Option(None, help="operator-confirmed account email"),
-         yes: bool = typer.Option(False, "--yes"), arm: str = typer.Option("sie")) -> None:
+def case(
+    name: str,
+    confirm: str = typer.Option(None, help="operator-confirmed account email"),
+    yes: bool = typer.Option(False, "--yes"),
+    arm: str = typer.Option("sie"),
+) -> None:
     """Run one case against the current world."""
     from erasureproof.orchestrator import Run
 
@@ -89,7 +100,9 @@ def case(name: str, confirm: str = typer.Option(None, help="operator-confirmed a
 
 
 @app.command()
-def ablation(investigator: bool = typer.Option(True, help="also measure the investigator with each code-search arm")) -> None:
+def ablation(
+    investigator: bool = typer.Option(True, help="also measure the investigator with each code-search arm"),
+) -> None:
     """With vs without SIE on one live snapshot: occurrence recall, precision, residual after repair, tokens."""
     from erasureproof.evaluation.ablation import run_ablation
 
@@ -97,8 +110,9 @@ def ablation(investigator: bool = typer.Option(True, help="also measure the inve
     out = cfg.path(f"runs/{time.strftime('%Y%m%d-%H%M%S')}-ablation")
     res = run_ablation(cfg, out, log=_log, investigator=investigator)
     console.print(f"[bold]ablation saved[/bold] {out}")
-    console.print_json(json.dumps({a: {k: v for k, v in r.items() if k != 'residual_stores'}
-                                   for a, r in res["arms"].items()}))
+    console.print_json(
+        json.dumps({a: {k: v for k, v in r.items() if k != "residual_stores"} for a, r in res["arms"].items()})
+    )
 
 
 @app.command()
@@ -112,7 +126,9 @@ def publish(demo_dir: Path, ablation_dir: Path = typer.Option(None)) -> None:
 
 
 @app.command()
-def verify(bundle: Path = typer.Option(None), tamper_demo: bool = typer.Option(False, help="show verify failing on an edited copy")) -> None:
+def verify(
+    bundle: Path = typer.Option(None), tamper_demo: bool = typer.Option(False, help="show verify failing on an edited copy")
+) -> None:
     """Offline: recompute every published number and check every hash. No network, no models."""
     import shutil
 
@@ -127,7 +143,9 @@ def verify(bundle: Path = typer.Option(None), tamper_demo: bool = typer.Option(F
         shutil.copytree(b, tmp)
         audit = tmp / "demo" / "audit.jsonl"
         lines = audit.read_text(encoding="utf-8").splitlines()
-        lines[len(lines) // 2] = lines[len(lines) // 2].replace('"denied"', '"allowed"', 1).replace('"allowed"', '"allowed "', 1)
+        lines[len(lines) // 2] = (
+            lines[len(lines) // 2].replace('"denied"', '"allowed"', 1).replace('"allowed"', '"allowed "', 1)
+        )
         audit.write_text("\n".join(lines) + "\n", encoding="utf-8")
         console.print(f"[yellow]edited one audit entry in a copy:[/yellow] {tmp}")
         b = tmp

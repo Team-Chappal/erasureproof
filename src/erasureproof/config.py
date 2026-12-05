@@ -132,6 +132,23 @@ def sha256_bytes(data: bytes) -> str:
     return "sha256:" + hashlib.sha256(data).hexdigest()
 
 
+def pii_hash(text: str) -> str:
+    """Keyed hash for anything derived from personal data that is published (emails, matched spans).
+
+    Unsalted sha256 of an email is reversible by guessing; HMAC with a local key is not. The key
+    lives in `.hash-key` (git-ignored) or `EP_HASH_KEY`, so hashes are stable on one machine only.
+    """
+    import hmac
+
+    key = os.environ.get("EP_HASH_KEY")
+    if not key:
+        p = ROOT / ".hash-key"
+        if not p.exists():
+            p.write_text(os.urandom(32).hex(), encoding="utf-8")
+        key = p.read_text(encoding="utf-8").strip()
+    return "hmac-sha256:" + hmac.new(key.encode(), text.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
 def load_dotenv(path: Path | None = None) -> None:
     """Load KEY=VALUE lines into os.environ without overriding values already set."""
     path = path or ROOT / ".env"

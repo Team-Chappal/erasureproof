@@ -45,11 +45,12 @@ class Ledger:
         return out
 
 
-_current: ContextVar[Ledger] = ContextVar("ledger", default=Ledger(None))
+_NULL = Ledger(None)
+_current: ContextVar[Ledger | None] = ContextVar("ledger", default=None)
 
 
 def current_ledger() -> Ledger:
-    return _current.get()
+    return _current.get() or _NULL
 
 
 def use_ledger(ledger: Ledger) -> None:

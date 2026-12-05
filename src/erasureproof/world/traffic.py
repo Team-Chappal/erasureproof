@@ -48,7 +48,10 @@ class Browser:
     def post(self, path: str, data: dict, expect_redirect: bool = True) -> requests.Response:
         payload = {"csrfmiddlewaretoken": self._csrf(), **data}
         r = self.s.post(
-            self.base + path, data=payload, headers={"Referer": self.base + path}, timeout=60,
+            self.base + path,
+            data=payload,
+            headers={"Referer": self.base + path},
+            timeout=60,
             allow_redirects=False,
         )
         if r.status_code >= 400:

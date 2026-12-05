@@ -44,29 +44,37 @@ def check_write_path(root: Path, rel: str, allowlist: list[str]) -> str:
 
 
 # ---------------------------------------------------------------- SQL
-_DDL = re.compile(r"\b(drop|truncate|alter|create|attach|detach|vacuum|pragma|replace\s+into|insert)\b", re.I)
+# The only statements a tool may run. Anything else is refused, however it is spelled.
+_IDENT = r"[a-z_][a-z0-9_]*"
+SQL_UPDATE = re.compile(
+    rf"^update\s+({_IDENT})\s+set\s+((?:{_IDENT}\s*=\s*\?\s*,\s*)*{_IDENT}\s*=\s*\?)\s+where\s+(?:rowid|id)\s*=\s*\?$"
+)
+SQL_DELETE = re.compile(rf"^delete\s+from\s+({_IDENT})\s+where\s+(?:rowid|id|session_key)\s*=\s*\?$")
 
 
-def validate_sql(sql: str) -> str:
-    s = sql.strip().rstrip(";").strip()
+def validate_sql(sql: str) -> tuple[str, str, str]:
+    """Return (verb, table, normalised sql) for one single-row write, or raise.
+
+    Allowed shapes only: `UPDATE t SET a = ?[, b = ?] WHERE id = ?` and `DELETE FROM t WHERE id = ?`
+    (`rowid`/`session_key` also accepted as the key). Identifiers are plain lowercase names.
+    """
+    s = re.sub(r"\s+", " ", sql.strip().rstrip(";").strip())
     if ";" in s:
         raise PolicyDenied("sql", "multiple statements are not allowed")
     if "--" in s or "/*" in s:
         raise PolicyDenied("sql", "comments are not allowed")
-    if _DDL.search(s):
+    low = s.lower()
+    if re.search(r"\b(drop|truncate|alter|create|attach|detach|vacuum|pragma|insert|replace)\b", low):
         raise PolicyDenied("sql", "DDL and inserts are not allowed")
-    verb = s.split(None, 1)[0].lower() if s else ""
-    if verb not in ("update", "delete"):
-        raise PolicyDenied("sql", f"only UPDATE or DELETE may write; got {verb or 'nothing'}")
-    m = re.search(r"\bwhere\b(.*)$", s, re.I | re.S)
-    if not m:
+    verb = low.split(" ", 1)[0] if low else ""
+    if verb in ("delete", "update") and " where " not in f" {low} ":
         raise PolicyDenied("sql", f"{verb.upper()} without WHERE would touch every row")
-    cond = m.group(1).strip()
-    if re.fullmatch(r"(1\s*=\s*1|true|1|'[^']*'\s*=\s*'[^']*')", cond, re.I):
-        raise PolicyDenied("sql", "WHERE clause matches every row")
-    if "?" not in cond:
-        raise PolicyDenied("sql", "WHERE values must be bound parameters (?)")
-    return s
+    m = SQL_UPDATE.match(low) or SQL_DELETE.match(low)
+    if not m or s != s.strip():
+        raise PolicyDenied(
+            "sql", "only single-row writes are allowed: UPDATE t SET c = ? WHERE id = ? | DELETE FROM t WHERE id = ?"
+        )
+    return verb, m.group(1), s
 
 
 # ---------------------------------------------------------------- shell-shaped intents
@@ -105,22 +113,53 @@ def diff_paths(diff: str) -> list[tuple[str, str]]:
     return out
 
 
-def validate_diff(root: Path, diff: str, allowlist: list[str]) -> list[str]:
+SKIP_MARKERS = re.compile(
+    r"pytest\.mark\.(skip|xfail)|pytest\.(skip|xfail|importorskip)\s*\(|@skip|unittest\.skip|"
+    r"skipIf|skipUnless|expectedFailure"
+)
+FORBIDDEN_NAMES = {"conftest.py", "pytest.ini", "setup.cfg", "tox.ini", "pyproject.toml", "__init__.pyc"}
+
+
+def validate_test_source(text: str) -> None:
+    if SKIP_MARKERS.search(text):
+        raise PolicyDenied("test", "skipping or expected-failure markers are not allowed")
+
+
+def validate_diff(root: Path, diff: str, allowlist: list[str], git_summary: str = "") -> list[str]:
+    """Check a unified diff before `git apply`.
+
+    `git_summary` is the output of `git apply --numstat --summary` for the same diff. It is
+    the authority on what git will touch, so rename, copy, mode and binary sections that our own
+    header parse cannot see are refused here.
+    """
+    if re.search(
+        r"^(rename|copy) (from|to) |^similarity index |^(old|new) mode |^GIT binary patch|^Binary files", diff, re.M
+    ):
+        raise PolicyDenied("diff", "rename, copy, mode and binary sections are not allowed")
+    if re.search(r"\b(rename|copy|mode change)\b", git_summary):
+        raise PolicyDenied("diff", "git reports a rename, copy or mode change")
     paths = diff_paths(diff)
     if not paths:
         raise PolicyDenied("diff", "no file headers in diff")
+    git_paths = [ln.split("\t")[-1] for ln in git_summary.splitlines() if ln.count("\t") >= 2]
+    if git_summary and sorted(set(git_paths)) != sorted({p for p, _ in paths}):
+        raise PolicyDenied(
+            "diff", f"git would touch {sorted(set(git_paths))}, headers declare {sorted({p for p, _ in paths})}"
+        )
     touched = []
+    added = "\n".join(l[1:] for l in diff.splitlines() if l.startswith("+") and not l.startswith("+++"))
     for path, kind in paths:
         norm = check_write_path(root, path, allowlist)
         if kind == "delete":
             raise PolicyDenied("diff", f"deleting files is not allowed: {norm}")
+        if Path(norm).name in FORBIDDEN_NAMES:
+            raise PolicyDenied("diff", f"test-runner configuration may not be written: {norm}")
         if "/tests/" in f"/{norm}" or norm.startswith("tests/"):
             removed = [l for l in diff.splitlines() if l.startswith("-") and not l.startswith("---")]
             if any(re.match(r"-\s*def test_", l) for l in removed):
                 raise PolicyDenied("diff", "removing a test function is not allowed")
-            if any("pytest.mark.skip" in l or "@skip" in l for l in diff.splitlines() if l.startswith("+")):
-                raise PolicyDenied("diff", "skipping tests is not allowed")
         touched.append(norm)
+    validate_test_source(added)
     return touched
 
 

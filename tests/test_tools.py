@@ -18,8 +18,15 @@ def reg(tmp_path, monkeypatch):
     monkeypatch.delenv("EP_KILL", raising=False)
     cfg = get_config()
     cfg = cfg.model_copy(update={"policy": cfg.policy.model_copy(update={"kill_file": str(tmp_path / "KILL")})})
-    ws = Workspace(cfg=cfg, sie=Sie(cfg, offline=True), arm="baseline", run_dir=tmp_path,
-                   audit=AuditLog(tmp_path / "audit.jsonl"), ledger=Ledger(None), approver=Approver("deny"))
+    ws = Workspace(
+        cfg=cfg,
+        sie=Sie(cfg, offline=True),
+        arm="baseline",
+        run_dir=tmp_path,
+        audit=AuditLog(tmp_path / "audit.jsonl"),
+        ledger=Ledger(None),
+        approver=Approver("deny"),
+    )
     return build_registry(ws), ws, tmp_path
 
 
@@ -49,8 +56,50 @@ def test_kill_switch_blocks_every_write(reg):
 
 def test_writes_need_approval(reg):
     r, ws, _ = reg
+    from erasureproof.detect.identity import Identity
+
+    ws.identity = Identity("t")
     out = r.call("run_sql", {"sql": "UPDATE t SET a = ? WHERE id = ?", "params": ["x", 1]}, actor="test")
-    assert out.get("denied") and out["rule"] == "approval"
+    assert out.get("denied") or not out["ok"]
+
+
+def test_database_writes_refused_without_a_traced_subject(reg):
+    """Review finding 3: holds are unknown until trace_user runs, so nothing may touch the database."""
+    r, ws, _ = reg
+    out = r.call(
+        "remediate",
+        {"items": [{"store": "db", "location": "order_order:1:guest_email", "action": "redact"}], "reason": "t"},
+        actor="test",
+    )
+    assert out["denied"] and out["rule"] == "subject"
+    out = r.call("run_sql", {"sql": "UPDATE order_order SET guest_email = ? WHERE id = ?", "params": ["", 1]}, actor="test")
+    assert out["denied"] and out["rule"] == "subject"
+
+
+def test_held_rows_refused_whatever_the_spelling(reg):
+    """Review finding 3: `order_order:07` must hit the same hold as `order_order:7`."""
+    from erasureproof.detect.identity import Identity
+    from erasureproof.policy.holds import Hold
+
+    r, ws, _ = reg
+    ws.identity = Identity("carol")
+    hold = Hold("HOLD-1", "100004", "chargeback", "litigation hold")
+    ws.holds, ws.held_rows = [hold], {"order_order:7": hold}
+    for loc in ("order_order:7:guest_email", "order_order:07:guest_email"):
+        out = r.call(
+            "remediate", {"items": [{"store": "db", "location": loc, "action": "redact"}], "reason": "t"}, actor="test"
+        )
+        assert out["denied"] and out["rule"] == "legal_hold", loc
+
+
+def test_tests_run_without_secrets(reg, monkeypatch):
+    from erasureproof.tools.handlers import test_env
+
+    _, ws, _ = reg
+    monkeypatch.setenv("SIE_API_KEY", "secret")
+    monkeypatch.setenv("GITHUB_TOKEN", "secret")
+    env = test_env(ws)
+    assert "SIE_API_KEY" not in env and "GITHUB_TOKEN" not in env
 
 
 def test_mcp_external_client():

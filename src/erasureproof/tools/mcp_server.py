@@ -31,9 +31,14 @@ def make_workspace(run_dir=None) -> Workspace:
     ledger = Ledger(run_dir / "ledger.jsonl")
     use_ledger(ledger)
     return Workspace(
-        cfg=cfg, sie=Sie(cfg), arm=os.environ.get("EP_ARM", "sie"), run_dir=run_dir,
-        audit=AuditLog(run_dir / "audit.jsonl"), ledger=ledger,
-        approver=Approver(os.environ.get("EP_APPROVAL_MODE", "deny")), case="mcp",
+        cfg=cfg,
+        sie=Sie(cfg),
+        arm=os.environ.get("EP_ARM", "sie"),
+        run_dir=run_dir,
+        audit=AuditLog(run_dir / "audit.jsonl"),
+        ledger=ledger,
+        approver=Approver(os.environ.get("EP_APPROVAL_MODE", "deny")),
+        case="mcp",
     )
 
 

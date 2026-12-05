@@ -64,8 +64,13 @@ def screen_input(sie: Sie, text: str, source: str) -> Screened:
             return Screened(clean_text="", error=f"guard unavailable: {type(e).__name__}")
         if BLOCK_INPUT & set(v.categories):
             quarantined.append(
-                {"source": source, "sha256": sha256_text(p), "chars": len(p), "verdict": v.safety,
-                 "categories": v.categories}
+                {
+                    "source": source,
+                    "sha256": sha256_text(p),
+                    "chars": len(p),
+                    "verdict": v.safety,
+                    "categories": v.categories,
+                }
             )
         else:
             keep.append(p)

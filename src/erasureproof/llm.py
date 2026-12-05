@@ -36,16 +36,25 @@ class Llm:
                 return f"{p.name}:{p.model}"
         return "none"
 
-    def chat(self, messages: list[dict], role: str, tools: list[dict] | None = None,
-             max_tokens: int | None = None, json_mode: bool = False) -> dict:
+    def chat(
+        self,
+        messages: list[dict],
+        role: str,
+        tools: list[dict] | None = None,
+        max_tokens: int | None = None,
+        json_mode: bool = False,
+    ) -> dict:
         if self.tokens_used > self.cfg.llm.token_budget_per_case:
             raise LlmUnavailable("token budget for this case exhausted")
         last_err = "no providers configured"
         for p in self.providers:
             if p.name in self.dead:
                 continue
-            body = {"messages": messages, "temperature": self.cfg.llm.temperature,
-                    "max_tokens": max_tokens or self.cfg.llm.max_tokens}
+            body = {
+                "messages": messages,
+                "temperature": self.cfg.llm.temperature,
+                "max_tokens": max_tokens or self.cfg.llm.max_tokens,
+            }
             if tools:
                 body["tools"] = tools
                 body["tool_choice"] = "auto"
@@ -61,15 +70,22 @@ class Llm:
                 self.failures[p.name] = self.failures.get(p.name, 0) + 1
                 if self.failures[p.name] >= 3:
                     self.dead.add(p.name)
-                current_ledger().record(provider="llm", role=role, primitive="chat", model=p.model,
-                                        event="provider_failed", detail=last_err)
+                current_ledger().record(
+                    provider="llm", role=role, primitive="chat", model=p.model, event="provider_failed", detail=last_err
+                )
                 continue
             usage = res.get("usage") or {}
             pt, ct = int(usage.get("prompt_tokens") or 0), int(usage.get("completion_tokens") or 0)
             self.tokens_used += pt + ct
             current_ledger().record(
-                provider="llm", role=role, primitive="chat", model=p.model, via=p.name,
-                latency_ms=round((time.time() - t) * 1000, 1), prompt_tokens=pt, completion_tokens=ct,
+                provider="llm",
+                role=role,
+                primitive="chat",
+                model=p.model,
+                via=p.name,
+                latency_ms=round((time.time() - t) * 1000, 1),
+                prompt_tokens=pt,
+                completion_tokens=ct,
                 finish_reason=(res.get("choices") or [{}])[0].get("finish_reason"),
                 input_sha256=sha256_text(canonical_json(messages)),
                 output_sha256=sha256_text(canonical_json(res.get("choices"))),
@@ -85,8 +101,12 @@ class Llm:
         if not key or not base:
             raise LlmUnavailable(f"{p.name} not configured")
         for attempt in range(3):
-            r = httpx.post(base.rstrip("/") + "/chat/completions", json={"model": p.model, **body},
-                           headers={"Authorization": f"Bearer {key}"}, timeout=180)
+            r = httpx.post(
+                base.rstrip("/") + "/chat/completions",
+                json={"model": p.model, **body},
+                headers={"Authorization": f"Bearer {key}"},
+                timeout=180,
+            )
             if r.status_code in (429, 500, 502, 503, 504) and attempt < 2:
                 time.sleep(float(r.headers.get("Retry-After") or 3 * (attempt + 1)))
                 continue

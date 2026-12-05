@@ -110,11 +110,33 @@ class SieDetector:
                 # A surname alone is not identifying; it must be the subject's surname AND
                 # semantically close to their full name, or sit in a record already tied to them.
                 if (tokens & surnames and best >= self.name_sim) or (anchored and best >= self.name_sim - 0.1):
-                    out.append(make_hit(rec.store, rec.location, rec.field, "name", e["start"], e["end"],
-                                        rec.text, 0.85 * best, "sie:embed"))
+                    out.append(
+                        make_hit(
+                            rec.store,
+                            rec.location,
+                            rec.field,
+                            "name",
+                            e["start"],
+                            e["end"],
+                            rec.text,
+                            0.85 * best,
+                            "sie:embed",
+                        )
+                    )
             else:
                 best = max((cosine(v, av) for av in addr_vecs), default=0)
                 if best >= self.addr_sim and (anchored or e["label"] == "street address"):
-                    out.append(make_hit(rec.store, rec.location, rec.field, "address", e["start"], e["end"],
-                                        rec.text, 0.85 * best, "sie:embed"))
+                    out.append(
+                        make_hit(
+                            rec.store,
+                            rec.location,
+                            rec.field,
+                            "address",
+                            e["start"],
+                            e["end"],
+                            rec.text,
+                            0.85 * best,
+                            "sie:embed",
+                        )
+                    )
         return out

@@ -12,10 +12,20 @@ def drop_surprise(cfg: Config) -> str:
     data = {
         "exported_by": "northwest-fulfilment",
         "consignments": [
-            {"ref": "WH-88213", "consignee": "A. Murphy", "contact": "alice dot murphy at example dot test",
-             "deliver_to": "Flat 4, 12 Rosewood Ln, Manchester M14 5TQ", "tel": "+44 161 496 0123"},
-            {"ref": "WH-88214", "consignee": "D. Okafor", "contact": "dave.okafor@example.test",
-             "deliver_to": "9 Elm Grove, York YO1 7HH", "tel": "+44 191 498 0654"},
+            {
+                "ref": "WH-88213",
+                "consignee": "A. Murphy",
+                "contact": "alice dot murphy at example dot test",
+                "deliver_to": "Flat 4, 12 Rosewood Ln, Manchester M14 5TQ",
+                "tel": "+44 161 496 0123",
+            },
+            {
+                "ref": "WH-88214",
+                "consignee": "D. Okafor",
+                "contact": "dave.okafor@example.test",
+                "deliver_to": "9 Elm Grove, York YO1 7HH",
+                "tel": "+44 191 498 0654",
+            },
         ],
     }
     p = cfg.path(cfg.discovery["inbound"]) / "warehouse_export.json"

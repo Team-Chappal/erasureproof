@@ -22,10 +22,14 @@ def write_run_manifest(run) -> dict:
         "run_id": run.run_dir.name,
         "created_at": datetime.now(UTC).isoformat(),
         "arm": run.ws.arm,
-        "target": {"repo": cfg.target.repo_url, "base_commit": cfg.target.commit,
-                   "agent_branch_head": subprocess.run(["git", "rev-parse", "HEAD"], cwd=cfg.worktree,
-                                                       capture_output=True, text=True).stdout.strip(),
-                   "python_lines": count_python_lines(src)},
+        "target": {
+            "repo": cfg.target.repo_url,
+            "base_commit": cfg.target.commit,
+            "agent_branch_head": subprocess.run(
+                ["git", "rev-parse", "HEAD"], cwd=cfg.worktree, capture_output=True, text=True
+            ).stdout.strip(),
+            "python_lines": count_python_lines(src),
+        },
         "models": cfg.sie.models,
         "llm_providers": [p.model_dump() for p in cfg.llm.providers],
         "llm_dead_providers": sorted(run.llm.dead),

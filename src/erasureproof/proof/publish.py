@@ -10,7 +10,7 @@ from pathlib import Path
 
 from erasureproof.config import Config, sha256_bytes
 from erasureproof.proof.score import score_bundle
-from erasureproof.proof.verify import MARK, fmt, lookup
+from erasureproof.proof.verify import HEAD_PIN, MARK, PIN, fmt, lookup
 
 ABLATION_FILES = ("gold.jsonl", "compare.json")
 ARM_FILES = ("residual.jsonl", "investigator-transcript.json", "investigator-ledger.jsonl")
@@ -37,16 +37,33 @@ def publish(cfg: Config, demo_dir: Path, ablation_dir: Path | None, bundle: Path
     shutil.copyfile(cfg.path("eval/gold_writers.json"), bundle / "gold_writers.json")
     pdir = bundle / "patches"
     pdir.mkdir()
-    subprocess.run(["git", "format-patch", "-q", f"{cfg.target.commit}..HEAD", "-o", str(pdir)],
-                   cwd=cfg.worktree, check=True)
+    head = json.loads((demo_dir / "manifest.json").read_text(encoding="utf-8"))["target"]["agent_branch_head"]
+    subprocess.run(
+        ["git", "format-patch", "-q", f"{cfg.target.commit}..{head}", "-o", str(pdir)],
+        cwd=cfg.path(cfg.target.source_dir),
+        check=True,
+    )
     numbers = score_bundle(bundle)
     (bundle / "numbers.json").write_bytes(json.dumps(numbers, indent=2, sort_keys=True).encode("utf-8"))
-    files = {p.relative_to(bundle).as_posix(): sha256_bytes(p.read_bytes())
-             for p in sorted(bundle.rglob("*")) if p.is_file()}
+    files = {
+        p.relative_to(bundle).as_posix(): sha256_bytes(p.read_bytes()) for p in sorted(bundle.rglob("*")) if p.is_file()
+    }
     (bundle / "bundle-manifest.json").write_bytes(json.dumps({"files": files}, indent=2).encode("utf-8"))
     if readme and readme.exists():
         update_readme(readme, numbers)
+        pin_bundle(readme, bundle)
     return numbers
+
+
+def pin_bundle(readme: Path, bundle: Path) -> None:
+    """Write the manifest hash and the audit head into the README, outside the bundle they pin."""
+    man = sha256_bytes((bundle / "bundle-manifest.json").read_bytes())
+    lines = [l for l in (bundle / "demo" / "audit.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    head = json.loads(lines[-1])["hash"]
+    text = readme.read_text(encoding="utf-8")
+    text = PIN.sub(lambda m: f"{m.group(1)}{man}{m.group(3)}", text)
+    text = HEAD_PIN.sub(lambda m: f"{m.group(1)}{head}{m.group(3)}", text)
+    readme.write_text(text, encoding="utf-8")
 
 
 def update_readme(readme: Path, numbers: dict) -> None:

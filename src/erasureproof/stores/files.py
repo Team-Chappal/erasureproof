@@ -22,6 +22,14 @@ def _dir_health(path: Path) -> Health:
     return Health(True)
 
 
+def _index(one_based: str, n: int) -> int:
+    """1-based record number -> list index; refuses 0, negatives and out-of-range numbers."""
+    i = int(one_based)
+    if not 1 <= i <= n:
+        raise StoreError(f"record {one_based} out of range 1..{n}")
+    return i - 1
+
+
 def _safe_child(root: Path, name: str) -> Path:
     p = (root / name).resolve()
     if root.resolve() not in p.parents and p != root.resolve():
@@ -57,7 +65,7 @@ class TextLinesAdapter(StoreAdapter):
 
     def rewrite(self, location: str, new_text: str) -> None:
         lines = self._lines()
-        idx = int(location.rsplit(":", 1)[1]) - 1
+        idx = _index(location.rsplit(":", 1)[1], len(lines))
         try:
             obj = json.loads(lines[idx])
             if isinstance(obj, dict) and "message" in obj:
@@ -71,7 +79,7 @@ class TextLinesAdapter(StoreAdapter):
 
     def delete(self, location: str) -> None:
         lines = self._lines()
-        idx = int(location.rsplit(":", 1)[1]) - 1
+        idx = _index(location.rsplit(":", 1)[1], len(lines))
         lines[idx] = ""  # keep line numbers stable for every other location
         self.path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -113,14 +121,15 @@ class CsvDirAdapter(StoreAdapter):
     def rewrite(self, location: str, new_text: str) -> None:
         f, row, col = self._locate(location)
         header, rows = self._read(f)
-        rows[row - 1][header.index(col)] = new_text
+        rows[_index(str(row), len(rows))][header.index(col)] = new_text
         self._write(f, header, rows)
 
     def delete(self, location: str) -> None:
         """Delete the whole row the cell belongs to. Row numbers of later rows are kept by blanking."""
         f, row, _ = self._locate(location)
         header, rows = self._read(f)
-        rows[row - 1] = [""] * len(rows[row - 1])
+        i = _index(str(row), len(rows))
+        rows[i] = [""] * len(rows[i])
         self._write(f, header, rows)
 
 

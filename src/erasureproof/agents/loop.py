@@ -36,8 +36,14 @@ class Transcript:
     nudges: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
-        return {"role": self.role, "steps": self.steps, "final": self.final, "stopped": self.stopped,
-                "tokens": self.tokens, "nudges": self.nudges}
+        return {
+            "role": self.role,
+            "steps": self.steps,
+            "final": self.final,
+            "stopped": self.stopped,
+            "tokens": self.tokens,
+            "nudges": self.nudges,
+        }
 
 
 def _compress(messages: list[dict]) -> None:
@@ -79,8 +85,9 @@ def run_tool_loop(
             tr.stopped = f"llm_unavailable: {e}"
             break
         calls = msg.get("tool_calls") or []
-        messages.append({"role": "assistant", "content": msg.get("content") or "",
-                         **({"tool_calls": calls} if calls else {})})
+        messages.append(
+            {"role": "assistant", "content": msg.get("content") or "", **({"tool_calls": calls} if calls else {})}
+        )
         if not calls:
             tr.final = (msg.get("content") or "").strip()
             tr.stopped = "final_answer"
@@ -94,14 +101,21 @@ def run_tool_loop(
             result = reg.call(fn.get("name", ""), args, actor=role)
             if result.get("ok"):
                 called_ok.add(fn.get("name", ""))
-            rec = {"step": step + 1, "tool": fn.get("name"), "args": _short(args), "ok": result.get("ok"),
-                   "denied": result.get("denied", False), "error": result.get("error"),
-                   "tokens_so_far": llm.tokens_used - start_tokens}
+            rec = {
+                "step": step + 1,
+                "tool": fn.get("name"),
+                "args": _short(args),
+                "ok": result.get("ok"),
+                "denied": result.get("denied", False),
+                "error": result.get("error"),
+                "tokens_so_far": llm.tokens_used - start_tokens,
+            }
             tr.steps.append(rec)
             if on_step:
                 on_step(rec)
-            messages.append({"role": "tool", "tool_call_id": c.get("id", ""),
-                             "content": json.dumps(result, default=str)[:4000]})
+            messages.append(
+                {"role": "tool", "tool_call_id": c.get("id", ""), "content": json.dumps(result, default=str)[:4000]}
+            )
         if stop_when and stop_when():
             tr.stopped = "goal_reached"
             break

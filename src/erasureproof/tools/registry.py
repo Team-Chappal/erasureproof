@@ -59,8 +59,9 @@ class Registry:
         try:
             parsed = spec.args.model_validate(args)
         except ValidationError as e:
-            audit.append(actor=actor, tool=name, args_sha256=args_sha, decision="denied", rule="schema",
-                         detail=str(e.errors()[:3]))
+            audit.append(
+                actor=actor, tool=name, args_sha256=args_sha, decision="denied", rule="schema", detail=str(e.errors()[:3])
+            )
             return {"ok": False, "error": f"invalid arguments: {e.errors()[:3]}"}
         if spec.write and kill_engaged(self.ws.cfg.path(self.ws.cfg.policy.kill_file)):
             audit.append(actor=actor, tool=name, args_sha256=args_sha, decision="denied", rule="kill_switch")
@@ -68,14 +69,29 @@ class Registry:
         try:
             result = spec.handler(self.ws, parsed, actor)
         except PolicyDenied as e:
-            audit.append(actor=actor, tool=name, args_sha256=args_sha, decision="denied", rule=e.rule,
-                         detail=e.detail)
+            audit.append(actor=actor, tool=name, args_sha256=args_sha, decision="denied", rule=e.rule, detail=e.detail)
             return {"ok": False, "denied": True, "rule": e.rule, "error": e.detail}
         except ToolError as e:
             audit.append(actor=actor, tool=name, args_sha256=args_sha, decision="error", detail=str(e)[:500])
             return {"ok": False, "error": str(e)}
+        except Exception as e:  # an unexpected failure is still audited, never silent
+            audit.append(
+                actor=actor,
+                tool=name,
+                args_sha256=args_sha,
+                decision="error",
+                detail=f"{type(e).__name__}: {str(e)[:400]}",
+                write=spec.write,
+            )
+            return {"ok": False, "error": f"{type(e).__name__}: {str(e)[:300]}"}
         result = {"ok": True, **(result or {})}
-        audit.append(actor=actor, tool=name, args_sha256=args_sha, decision="allowed",
-                     write=spec.write, result_sha256=sha256_text(canonical_json(result)),
-                     **({"approval": result.pop("_approval")} if "_approval" in result else {}))
+        audit.append(
+            actor=actor,
+            tool=name,
+            args_sha256=args_sha,
+            decision="allowed",
+            write=spec.write,
+            result_sha256=sha256_text(canonical_json(result)),
+            **({"approval": result.pop("_approval")} if "_approval" in result else {}),
+        )
         return result

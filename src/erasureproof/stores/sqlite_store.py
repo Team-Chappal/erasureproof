@@ -88,9 +88,7 @@ class SqliteAdapter(StoreAdapter):
             raise StoreError("decoded session view is read-only; delete the session row instead")
         self._check(table, col)
         with self.connect() as con:
-            cur = con.execute(
-                f"update {quote_ident(table)} set {quote_ident(col)} = ? where rowid = ?", (new_text, rowid)
-            )
+            cur = con.execute(f"update {quote_ident(table)} set {quote_ident(col)} = ? where rowid = ?", (new_text, rowid))
             if cur.rowcount != 1:
                 raise StoreError(f"rewrite matched {cur.rowcount} rows at {location}")
 

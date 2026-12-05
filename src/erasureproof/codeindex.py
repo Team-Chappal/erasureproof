@@ -118,8 +118,7 @@ class CodeIndex:
         qs = self.sie.sparse([query], is_query=True, role="embed_code_sparse")[0]
         qmap = dict(zip(qs["indices"], qs["values"], strict=True))
         dense = [cosine(qd, v) for v in self._dense]
-        sparse = [sum(qmap.get(i, 0.0) * v for i, v in zip(s["indices"], s["values"], strict=True))
-                  for s in self._sparse]
+        sparse = [sum(qmap.get(i, 0.0) * v for i, v in zip(s["indices"], s["values"], strict=True)) for s in self._sparse]
         smax = max(sparse) or 1.0
         fused = [0.6 * d + 0.4 * (s / smax) for d, s in zip(dense, sparse, strict=True)]
         order = sorted(range(len(self.chunks)), key=lambda i: -fused[i])[:rerank_top]
@@ -131,7 +130,13 @@ class CodeIndex:
     def search(self, query: str, k: int = 5, arm: str = "sie") -> list[dict]:
         hits = self.semantic(query, k) if arm == "sie" else self.keyword(query, k)
         return [
-            {"path": c.path, "start_line": c.start, "end_line": c.end, "symbol": c.symbol,
-             "score": round(float(s), 4), "preview": c.text.split("\n", 1)[1][:600]}
+            {
+                "path": c.path,
+                "start_line": c.start,
+                "end_line": c.end,
+                "symbol": c.symbol,
+                "score": round(float(s), 4),
+                "preview": c.text.split("\n", 1)[1][:600],
+            }
             for c, s in hits
         ]

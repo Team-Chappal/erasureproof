@@ -12,8 +12,16 @@ from erasureproof.stores.files import CsvDirAdapter, GenericFileAdapter, TextLin
 from erasureproof.stores.sqlite_store import SqliteAdapter, decode_django_session
 from erasureproof.workspace import redact
 
-ALICE = Identity("alice", ["alice.murphy@example.test"], ["0161 496 0123"], ["Alice"], ["Murphy"],
-                 ["Flat 4, 12 Rosewood Lane"], ["Manchester"], ["M14 5TQ"]).normalized()
+ALICE = Identity(
+    "alice",
+    ["alice.murphy@example.test"],
+    ["0161 496 0123"],
+    ["Alice"],
+    ["Murphy"],
+    ["Flat 4, 12 Rosewood Lane"],
+    ["Manchester"],
+    ["M14 5TQ"],
+).normalized()
 
 
 def test_normalisers():
@@ -74,15 +82,17 @@ def test_jsonl_log_rewrite_keeps_structure(tmp_path):
 def test_discovered_file_unparseable_is_not_verified(tmp_path):
     p = tmp_path / "broken.json"
     p.write_text("{not json")
-    st = GenericFileAdapter(name="inbound/broken.json", spec=StoreSpec(adapter="generic_file", path=str(p)),
-                            origin="discovered")
+    st = GenericFileAdapter(
+        name="inbound/broken.json", spec=StoreSpec(adapter="generic_file", path=str(p)), origin="discovered"
+    )
     assert not st.health().ok
 
 
 def test_object_store_without_credentials_is_not_verified(monkeypatch):
     monkeypatch.delenv("EP_OFFSITE_KEY", raising=False)
-    st = ObjectStoreAdapter(name="offsite", spec=StoreSpec(adapter="object_store", bucket="b",
-                                                           credentials_env="EP_OFFSITE_KEY"))
+    st = ObjectStoreAdapter(
+        name="offsite", spec=StoreSpec(adapter="object_store", bucket="b", credentials_env="EP_OFFSITE_KEY")
+    )
     h = st.health()
     assert not h.ok and "credentials missing" in h.reason
 
@@ -94,3 +104,43 @@ def test_django_session_decoding():
     payload = json.dumps({"checkout_data": {"shipping": {"first_name": "Alice"}}}).encode()
     signed = "." + base64.urlsafe_b64encode(zlib.compress(payload)).decode().rstrip("=") + ":ts:sig"
     assert "Alice" in decode_django_session(signed)
+
+
+def test_shared_name_needs_an_anchor(tmp_path):
+    """Review finding 8: two customers called Bob Smith. A name alone must not pull in the other Bob."""
+    from erasureproof.detect.scan import scan_store
+
+    f = tmp_path / "orders.csv"
+    f.write_text(
+        "Order number,Customer email address,Deliver to name\n"
+        "100002,bob.smith@example.test,Bob Smith\n"
+        "100003,rob.smith.bristol@example.test,Bob Smith\n"
+    )
+    st = CsvDirAdapter(name="exports", spec=StoreSpec(adapter="csv_dir", path=str(tmp_path)))
+    bob_a = Identity(
+        "bob_a",
+        ["bob.smith@example.test"],
+        [],
+        ["Bob"],
+        ["Smith"],
+        ["3 Mill Street"],
+        ["Leeds"],
+        ["LS1 4AP"],
+        order_numbers=["100002"],
+    ).normalized()
+    unique = scan_store(st, bob_a, baseline_detect)
+    assert any(h.location.startswith("orders.csv:2") for h in unique.hits)  # without the flag, both rows match
+    bob_a.shared_name = True
+    res = scan_store(st, bob_a, baseline_detect)
+    rows = {h.location.split(":")[1] for h in res.hits}
+    assert rows == {"1"}  # only Bob A's own row (anchored by his email and order number)
+
+
+def test_record_numbers_out_of_range_are_refused(tmp_path):
+    p = tmp_path / "app.jsonl"
+    p.write_text('{"message": "a"}\n{"message": "b"}\n')
+    st = TextLinesAdapter(name="app_log", spec=StoreSpec(adapter="text_lines", path=str(p)))
+    for bad in ("app.jsonl:0", "app.jsonl:-1", "app.jsonl:9"):
+        with pytest.raises(StoreError):
+            st.rewrite(bad, "x")
+    assert p.read_text().splitlines()[1] == '{"message": "b"}'
