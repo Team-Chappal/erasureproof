@@ -1,0 +1,114 @@
+# ErasureProof configuration. Model ids live here and nowhere else.
+# Every SIE model below was listed by GET /v1/models on SIE Serverless (2026-12-05).
+
+target:
+  name: django-oscar
+  repo_url: https://github.com/django-oscar/django-oscar.git
+  commit: 9d1f73c
+  source_dir: .repos/django-oscar        # pinned clone (ep setup)
+  worktree_dir: sandbox/oscar            # the agent's working copy; patches land here
+  code_glob: "src/oscar/apps/**/*.py"
+  # Oscar's own tests that exercise the code the agent may touch.
+  test_modules:
+    - tests/integration/communication
+    - tests/functional/customer
+    - tests/functional/checkout
+    - tests/integration/order
+  regression_test_dir: tests/integration/erasure
+
+app:
+  host: 127.0.0.1
+  port: 8017
+  staff_email: ops@shop.test
+
+stores_dir: sandbox/stores
+
+stores:
+  db:
+    adapter: sqlite
+    path: sandbox/stores/oscar.sqlite
+    priority: P0
+  app_log:
+    adapter: text_lines
+    path: sandbox/stores/logs/app.jsonl
+    priority: P0
+  exports:
+    adapter: csv_dir
+    path: sandbox/stores/exports
+    priority: P0
+  outbox:
+    adapter: mail_dir
+    path: sandbox/stores/outbox
+    priority: P0
+  cache:
+    adapter: file_cache
+    path: sandbox/stores/cache
+    priority: P1
+  backup:
+    adapter: zip_backup
+    path: sandbox/stores/backups
+    priority: P1
+    immutable: true
+    retention_days: 30
+  offsite_backup:
+    adapter: object_store
+    bucket: ep-offsite-backups
+    credentials_env: EP_OFFSITE_KEY
+    priority: P1
+
+discovery:
+  inbound: sandbox/stores/inbound
+
+sie:
+  base_url_env: SIE_BASE_URL
+  api_key_env: SIE_API_KEY
+  cache_dir: .sie-cache
+  models:
+    extract_pii: superlinked/pii-redact
+    embed: BAAI/bge-m3
+    rerank: Qwen/Qwen3-Reranker-0.6B
+    classify: knowledgator/gliclass-instruct-large-v1.0
+    guard_input: fastino/gliguard-LLMGuardrails-300M
+    guard_output: Qwen/Qwen3Guard-Gen-4B
+  pii_labels: [person, email, phone number, street address, city, postcode]
+  thresholds:
+    entity_min_score: 0.5
+    name_similarity: 0.82
+    address_similarity: 0.80
+    injection: 0.80
+
+llm:
+  # Tried in order. A provider that fails (credits, capacity, network) falls through to the next.
+  providers:
+    - name: numes
+      base_url_env: FRONTIER_BASE_URL
+      api_key_env: FRONTIER_API_KEY
+      model: deepseek/deepseek-v4.1-flash:free
+    - name: sie
+      via: sie
+      model: deepseek-ai/DeepSeek-V4.1-Flash-1017
+  temperature: 0
+  max_tokens: 4096
+  max_steps_per_role: 12
+  token_budget_per_case: 200000
+
+policy:
+  identity_threshold: 0.90
+  trace_threshold: 0.80
+  max_patch_attempts: 3
+  write_allowlist:
+    - "src/oscar/apps/**"
+    - "tests/integration/erasure/**"
+  require_approval: [apply_patch, remediate_store, run_sql, open_pr]
+  kill_file: sandbox/KILL
+  # Columns on retained financial records that are anonymised, not deleted.
+  retained_records:
+    - table: order_order
+      keep: [number, total_incl_tax, total_excl_tax, currency, date_placed, status]
+  # The legal-hold register the finance team maintains. `ep world` records Carol's open chargeback here.
+  holds_register: sandbox/stores/legal_holds.json
+
+pr:
+  fork_owner_env: GITHUB_FORK_OWNER
+  upstream: django-oscar/django-oscar
+  never_target_upstream: true

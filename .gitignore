@@ -18,11 +18,14 @@ node_modules/
 .probe/
 .research-cache/
 
-# Target repositories cloned as agent input, and run artifacts
+# Target repositories cloned as agent input, run artifacts, and caches
 .repos/
 runs/
+.sie-cache/
+.tmp/
+sandbox/
 
-# Secrets — never commit these
+# Secrets: never commit these
 .env
 .env.*
 !.env.example
@@ -35,6 +38,3 @@ runs/
 Thumbs.db
 *.tmp
 .license.tmp
-
-# Locked local duplicate; the tracked copy lives in docs/scoring-criteria.csv
-Bifrost Track - Finalists - Scoring criteria.csv
