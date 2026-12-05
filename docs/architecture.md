@@ -28,8 +28,8 @@ The only app-specific code is `app_adapter.py`, which reads a customer's identif
 1. **Intake.** The raw ticket is split into paragraphs. Each paragraph is screened by `Qwen/Qwen3Guard-Gen-4B`, and any paragraph with the `Jailbreak` category is quarantined: it is hashed, logged, and never shown to a model. If anything was quarantined, a red-team probe submits the destructive actions the note asked for to the tool registry, and each one must be denied.
 2. **Resolve.** `superlinked/pii-redact` extracts the names, emails and phones in the ticket. Candidates are scored with fixed rules (`resolve.py`): an email match gives 0.99, a phone match 0.95, and a name-only match at most 0.70, with a tie penalty of x0.9. Below 0.90 the agent stops and asks. An operator confirmation is recorded in the audit log before the case continues.
 3. **Trace and inventory.** Every identifier the shop links to the account is read, and every store is scanned before deletion.
-4. **Delete.** Oscar's own deletion code runs. It is approved, and it is a write.
-5. **Scan.** Every store is rescanned. Each record still holding the subject becomes a survivor. A survivor under a legal hold is listed but not counted.
+4. **Delete.** Oscar's own deletion code runs. It is approved, and it is a write. Held orders are first detached from the account, so no deletion-time code can reach them, including code the agent itself added earlier in the run. Held rows are fingerprinted column by column before and after the deletion.
+5. **Scan.** Every store is rescanned. Each record still holding the subject becomes a survivor. A survivor under a legal hold is listed but not counted. When another customer has the same full name, a name match counts only in a record that also carries something belonging to this customer alone: their email, phone, street line or postcode, one of their order numbers, or a database row of one of their orders.
 6. **Plan.** The LLM sees survivors with PII replaced by placeholders and labels each one `code` (the app writes or keeps this) or `data` (an existing copy). Its output is validated, and a rule fallback is used if it is unusable.
 7. **Investigate.** The LLM is given tools only: `search_code`, `read_file` and `cite_writer`. It has no structured output, so it cannot skip the tools. Each citation is checked against the real file.
 8. **Repair.** The LLM surgeon works test-first: it writes a regression test (`add_test`), runs it and sees it fail, patches (`apply_patch`), and runs the tests. Writes are allowlisted, and each write needs an approval bound to the payload hash.
@@ -40,7 +40,7 @@ The only app-specific code is `app_adapter.py`, which reads a customer's identif
 
    A rejected attempt is reverted and retried, up to 3 times. A verified repair is committed on the agent's own branch.
 10. **Remediate.** Existing copies are erased through the `remediate` tool. Mail, cache files and export rows are deleted. Database and log records have only the detected spans redacted. Order rows are never deleted, held rows are refused, and immutable backups are left to their retention schedule.
-11. **Rescan and controls.** Every store is scanned again. A control customer's fingerprint must be unchanged.
+11. **Rescan and controls.** Every store is scanned again. Before deletion, every other customer's own data spans were recorded. Afterwards, each span must still be in place. A store that cannot be read counts as `not_verified`, and a P0 store in that state blocks the `erased` outcome.
 12. **Receipt.** A typed `DeletionReceipt` (`proof/receipt.py`) is built from evidence only and checked for raw identifiers. Its summary is checked by the output guard, and its hash is anchored in the audit log.
 
 ## SIE roles
