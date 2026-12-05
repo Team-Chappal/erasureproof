@@ -43,6 +43,24 @@ def chunk_file(root: Path, f: Path, max_lines: int = 60) -> list[Chunk]:
         for node in ast.walk(tree):
             if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
                 spans.append((node.lineno, node.end_lineno or node.lineno, node.name))
+            elif isinstance(node, ast.ClassDef):
+                # the class header and its field declarations, up to the first method
+                methods = [n.lineno for n in node.body if isinstance(n, ast.FunctionDef | ast.AsyncFunctionDef)]
+                end = (min(methods) - 1) if methods else (node.end_lineno or node.lineno)
+                if end >= node.lineno:
+                    spans.append((node.lineno, end, node.name))
+    covered = set()
+    for s, e, _ in spans:
+        covered.update(range(s, e + 1))
+    # module-level code nobody else covers (imports, constants, signal wiring)
+    run: list[int] = []
+    for ln in range(1, len(lines) + 2):
+        if ln <= len(lines) and ln not in covered:
+            run.append(ln)
+            continue
+        if sum(1 for x in run if lines[x - 1].strip()) >= 3:
+            spans.append((run[0], run[-1], "<module>"))
+        run = []
     for s, e, name in sorted(spans):
         for ws in range(s, e + 1, max_lines):
             we = min(e, ws + max_lines - 1)

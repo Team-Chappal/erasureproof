@@ -55,19 +55,20 @@ def test_env(ws: Workspace) -> dict[str, str]:
     return env
 
 
-def run_pytest(ws: Workspace, paths: list[str], timeout: int = 1500) -> dict:
-    cmd = [sys.executable, "-m", "pytest", *paths, "--sqlite", "-q", "-p", "no:cacheprovider", "-x",
-           "--deprecation", "none", "-W", "ignore"]
+def run_pytest(ws: Workspace, paths: list[str], timeout: int = 1500, fail_fast: bool = False) -> dict:
+    cmd = [sys.executable, "-m", "pytest", *paths, "--sqlite", "-q", "-p", "no:cacheprovider", "-rfE",
+           "--deprecation", "none", "-W", "ignore", *(["-x"] if fail_fast else [])]
     try:
         r = subprocess.run(cmd, cwd=ws.cfg.worktree, env=test_env(ws), capture_output=True, text=True,
                            timeout=timeout)
     except subprocess.TimeoutExpired:
-        return {"passed": False, "summary": "timeout", "output_tail": ""}
+        return {"passed": False, "summary": "timeout", "failed_tests": [], "output_tail": ""}
     out = (r.stdout or "") + (r.stderr or "")
     summary = next((l for l in reversed(out.splitlines()) if re.search(r"\d+ (passed|failed|error)", l)), "")
     counts = {k: int(v) for v, k in re.findall(r"(\d+) (passed|failed|errors?|skipped)", summary)}
+    failed = sorted({m.group(1) for m in re.finditer(r"^(?:FAILED|ERROR) (\S+)", out, re.M)})
     return {"passed": r.returncode == 0, "exit_code": r.returncode, "summary": summary.strip("= "),
-            "counts": counts, "output_tail": out[-2500:]}
+            "counts": counts, "failed_tests": failed, "output_tail": out[-2500:]}
 
 
 # ======================================================================= read-only tools
@@ -126,7 +127,7 @@ def read_file(ws: Workspace, a: ReadArgs, actor: str) -> dict:
     if not f.is_file():
         raise ToolError(f"no such file: {rel}")
     lines = f.read_text(encoding="utf-8", errors="replace").splitlines()
-    end = min(len(lines), a.end_line, a.start_line + 199)
+    end = min(len(lines), a.end_line, a.start_line + 119)
     body = "\n".join(f"{i:5d}  {lines[i - 1]}" for i in range(a.start_line, end + 1))
     return {"path": rel, "start_line": a.start_line, "end_line": end, "total_lines": len(lines), "content": body}
 
@@ -375,7 +376,7 @@ def build_registry(ws: Workspace) -> Registry:
                      ScanArgs, scan_store_tool, roles=(I,)))
     reg.add(ToolSpec("search_code", "Search the target repository's code. Returns ranked code chunks with paths and line numbers.",
                      SearchArgs, search_code, roles=(I, S)))
-    reg.add(ToolSpec("read_file", "Read lines of a file in the target repository (max 200 lines per call).", ReadArgs,
+    reg.add(ToolSpec("read_file", "Read lines of a file in the target repository (max 120 lines per call).", ReadArgs,
                      read_file, roles=(I, S)))
     reg.add(ToolSpec("cite_writer", "Record the code line responsible for a survivor. Call once per survivor you can explain.",
                      CiteArgs, cite_writer, roles=(I,)))

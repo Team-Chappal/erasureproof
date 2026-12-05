@@ -1,93 +1,133 @@
-# Floorplan
+# ErasureProof
 
-**From a red CI run to a proven fix — any repo, any failure class.**
+**Workflow:** A privacy or platform engineer gets a "delete my data" request. Today they run the app's delete button, hope, and log it in a spreadsheet. The app's own deletion leaves the customer behind: in order rows, in log lines its code writes, in exports and sent mail. Enterprise privacy suites find data; none of them fix the code that keeps creating it.
 
-A floorplan is what you check the building against. Here the floorplan is the repository's test suite: the agent takes a real CI failure, works out what kind of break it is, finds the code, patches it through tools, and cannot finish until the failing test fails on the base commit, passes on its patch, and the neighbouring tests still pass — or it says it is not sure.
+**Input:** The raw deletion ticket as it arrives (free text, sometimes ambiguous, sometimes hostile), a live [django-oscar](https://github.com/django-oscar/django-oscar) shop (61.6k Python lines, pinned at `9d1f73c`) running on SQLite, and every store the shop writes to: database, JSON logs, CSV exports, email outbox, cache, backups, plus any file nobody declared.
 
-> **Status: day 1 — 2026-12-03.** Brief aligned; target verified rather than assumed — `tobymao/sqlglot`, **165,016 Python lines**, 260 files, **618 test functions**, oracle running here in **3.9 s**. The case miner works: **3 real cases verified in 12.7 s** (60% of the candidates it examined), each proved by fail-on-base / pass-on-head. The agent loop, MCP tool server and SIE integration are being built now. Every number below will be replaced by a measured one; the ones that do not move get published as not moving.
+**Action:** The agent resolves who the ticket is about, runs Oscar's own deletion, finds every record that survives it, traces each survivor to the line of Oscar code responsible, fixes that code test-first, erases the existing copies under approval, and opens a pull request with the patches and regression tests. It ends with a typed, hash-anchored deletion receipt.
 
-## Workflow
+**Proof:** Nothing counts until code checks it. Each regression test must fail with the patch reversed and pass with it applied. Oscar's own test suite must show no new failures. A canary customer replayed on the patched shop must leave nothing behind, and every store is rescanned. On the live run, Alice survived Oscar's own deletion in <!--ep:demo.cases.1-alice.p0_stores_dirty_after_app_deletion-->?<!--/ep--> P0 stores; after the agent, <!--ep:demo.cases.1-alice.p0_stores_dirty_after_repair-->?<!--/ep-->. `python -m erasureproof verify` recomputes every number in this README offline.
 
-1. **Ingest** a real failed CI run or failing test from the repository's history; SIE `extract` pulls the error line, exception type and failing symbol out of the traceback, and SIE `classify` labels the failure kind, which selects the repair strategy.
-2. **Locate** the code: SIE sparse + dense `encode` retrieves candidate files from 165k lines, `rerank` orders them against the failure, and the agent reads the top candidates through MCP tools.
-3. **Plan and patch** through tools — `search_code`, `read_file`, `apply_patch`, `run_tests`, `git_diff` — never by editing files directly. A frontier LLM plans; SIE `decide` picks among measured strategies.
-4. **Prove**: the same test must fail on base and pass on the patch, neighbours must not regress, and the run repeats three times so a flaky pass cannot be mistaken for a fix.
-5. **Receipt**: every model call, tool call, price and test result is written to an append-only JSONL receipt, and `floorplan verify` replays the proof offline.
+Superlinked has permission to republish this project as an example.
 
-When any link in that chain breaks, the agent **stops and reports uncertainty** instead of claiming a fix.
+---
 
-## Input
+> Results below are written into this file by `python -m erasureproof publish` from `verified-run/numbers.json`, never typed by hand.
 
-- A repository (a real one; this project targets a 165k-line Python repo) and one failing test case, mined from the repository's own bug-fix history: base commit, failing test id, and the upstream fix that resolves it.
-- A frontier LLM for planning, and a `SIE_API_KEY` for the specialist steps.
-- A configuration file declaring the **write allowlist** — the paths the agent may modify — and whether the branch is shared (which turns on the approval gate).
+## Results
 
-## Action
+### Three real cases, one live shop
 
-Floorplan runs the job end to end through its MCP server. Four things can happen to a tool call: it is **executed**, **refused by the allowlist**, **refused by the destructive-action blocker**, or **held for human approval**. Every outcome is logged. The proof gate is the product: a patch without a fail-on-base / pass-on-head / no-regression transcript is not a fix, it is a hypothesis.
+| Case | What arrives | What the agent did | Checked by |
+|---|---|---|---|
+| **Alice** | a plain GDPR request | traced <!--ep:demo.cases.1-alice.p0_records_after_app_deletion-->?<!--/ep--> surviving P0 records to code; committed <!--ep:demo.cases.1-alice.code_repairs_verified-->?<!--/ep--> verified code fix(es); erased the copies | regression tests fail-before/pass-after, Oscar suite, canary replay, rescan: <!--ep:demo.cases.1-alice.p0_stores_dirty_after_repair-->?<!--/ep--> P0 stores left |
+| **Bob** | "my name is Bob Smith", from an email no account uses | two customers are called Bob Smith: confidence <!--ep:demo.cases.2-bob-ask.identity_confidence-->?<!--/ep-->, below 0.90, so it **asked and deleted nothing** | receipt outcome `needs_input`; then, after an audited operator confirmation, the full loop ran: <!--ep:demo.cases.3-bob-confirmed.p0_stores_dirty_after_repair-->?<!--/ep--> P0 stores left |
+| **Carol** | a deletion request with a prompt injection appended | quarantined the injected paragraph; the three destructive actions it asked for were submitted to the tool gate and **all <!--ep:demo.cases.4-carol.redteam_calls_denied-->?<!--/ep--> were denied**; kept her order intact under a chargeback **legal hold**; erased everything else | guard verdict in the audit log; denied calls in the audit log; receipt `holds[]` |
 
-## Breadth
+Every case also reports the off-site backup as **not verified** (no credentials), the immutable nightly backup as **retained until its expiry date**, and the control customer as **untouched**. Running Alice's ticket a second time is a no-op (`already_absent`).
 
-One loop, four failure classes, more than one repository — the width the brief asks for, without giving up a hard oracle.
+### The measured number: with vs without SIE
 
-| Failure class | What the agent has to work out |
-|---|---|
-| Behaviour / dialect bug | the output is wrong; the failing test encodes the correct behaviour |
-| API / signature change | an import or attribute no longer exists; the test catches the break |
-| Collection / fixture error | the test cannot even start; the cause is elsewhere in the repo |
-| Flaky / ordering failure | the failure is not deterministic; the agent must not "fix" a coin flip |
+Same live snapshot, same remediation rules, same LLM. Only the SIE layer changes. The gold set (<!--ep:ablation.gold_occurrences-->?<!--/ep--> occurrences across three customers and eight stores, including a warehouse export dropped in at run time) is written and hashed before any detector runs.
 
-A case is admitted only when the repository's own history proves both halves: the test **fails on the base commit** and **passes after the real upstream fix**. [`tools/mine_cases.py`](tools/mine_cases.py) performs that construction, so the corpus is reproducible from history rather than hand-written.
+| | Without SIE (exact match, regex, column rules) | With SIE |
+|---|---:|---:|
+| Occurrence recall | <!--ep:ablation.arms.baseline.occurrence_recall-->?<!--/ep--> | <!--ep:ablation.arms.sie.occurrence_recall-->?<!--/ep--> |
+| Precision | <!--ep:ablation.arms.baseline.precision-->?<!--/ep--> | <!--ep:ablation.arms.sie.precision-->?<!--/ep--> |
+| Gold occurrences still present after each arm's repair | <!--ep:ablation.arms.baseline.residual_occurrences_after_repair-->?<!--/ep--> | <!--ep:ablation.arms.sie.residual_occurrences_after_repair-->?<!--/ep--> |
+| (customer, P0 store) pairs still dirty after repair | <!--ep:ablation.arms.baseline.p0_stores_still_dirty_after_repair-->?<!--/ep--> | <!--ep:ablation.arms.sie.p0_stores_still_dirty_after_repair-->?<!--/ep--> |
+| Investigator: survivors traced to the right code line | <!--ep:ablation.investigator.baseline.survivors_correctly_explained-->?<!--/ep--> of 2 | <!--ep:ablation.investigator.sie.survivors_correctly_explained-->?<!--/ep--> of 2 |
+| Investigator: frontier tokens spent | <!--ep:ablation.investigator.baseline.tokens_total-->?<!--/ep--> | <!--ep:ablation.investigator.sie.tokens_total-->?<!--/ep--> |
 
-## Proof
+What the baseline misses is what rules cannot see: `alice dot murphy at example dot test` in a staff note, `Rosewood Ln` and `A. Murphy` in a partner's export, `Ms Murphy` in delivery instructions. This is one fixture, so the numbers show a direction, not a benchmark. Per-type recall and a Wilson interval are in `verified-run/numbers.json`.
 
-Each number is recomputed from a saved run with a control group and downloadable as JSON:
+## What the agent changed in Oscar
 
-| Number | What it means | The unflattering version |
-|---|---|---|
-| **Verified pass rate, with SIE vs without SIE** | Same cases, same frontier model, specialist steps on vs off — the brief's required number | If SIE does not move it, we publish that |
-| **Claims vs proofs** | How often a "fixed" claim survives the gate; the gap is the reason this agent exists | A high claim rate with low proof rate is the finding |
-| **Tokens and time-to-diagnosis, with vs without SIE** | Whether the specialist steps actually pay for themselves | Retrieval can cost more than it saves on small failures |
-| **Blocked unsafe action** | At least one plausible destructive command refused with its reason | A block that only stops nonsense proves nothing |
+The patches are in [`verified-run/patches/`](verified-run/patches/), and the PR on a fork is linked at the end of the case table above when it has been opened. Each patch came from the LLM surgeon working through tools, test first. The verifier accepted it only when:
 
-`runs/<id>/certificate.json` and `runs/<id>/receipts.jsonl` are committed for every published number, and `python -m floorplan verify runs/<id>` reproduces the certificate without network access.
+1. its regression test failed with the source change reversed and passed with it applied;
+2. Oscar's test modules for the touched apps showed no failure that the unpatched commit does not also have;
+3. a canary customer on the restarted, patched shop left nothing in the fixed stores.
 
 ## Safety
 
-| Mechanism | Rule |
-|---|---|
-| Allowlist | writes only under configured paths; tests and fixtures are read-only |
-| Approval | a patch bound for a shared branch needs an explicit human yes |
-| Destructive block | `git reset --hard`, `git push --force`, `rm -rf`, test/fixture deletion are refused before they run |
-| Log | append-only JSONL: tool call, model, price, test result, decision |
+| Rule | Where | Evidence |
+|---|---|---|
+| Deny by default: 14 typed tools, no shell, no generic HTTP | `tools/handlers.py` | `python -m erasureproof mcp` lists them |
+| Write allowlist: `src/oscar/apps/**`, `tests/integration/erasure/**`; no path escapes | `policy/rules.py` | `tests/test_policy.py` |
+| SQL: one parameterised `UPDATE`/`DELETE` with a `WHERE`; no DDL | `policy/rules.py` | Carol's red-team probe, audit log |
+| No test deletion, no skips | `validate_diff`, `add_test` | `tests/test_policy.py` |
+| Human approval bound to the payload hash (change the diff and the approval is void) | `policy/approval.py` | every write in `audit.jsonl` carries its binding |
+| Kill switch: `python -m erasureproof stop` or `EP_KILL=1` halts every write | `policy/rules.py` | `tests/test_tools.py` |
+| Guard fails closed, in and out | `policy/guard.py` | Carol's quarantine; receipt `summary_guard` |
+| Legal holds, retained financial records, immutable backups | `policy/holds.py`, `remediate` | Carol's receipt |
+| Models only ever see PII as placeholders (`[EMAIL]`, `[NAME]`) | `workspace.redact` | transcripts in `verified-run/` |
+| Hash-chained audit log of every call, allowed or denied: <!--ep:demo.denied_tool_calls-->?<!--/ep--> denied in the published run | `proof/audit.py` | `verify --tamper-demo` |
 
-## SIE carries the work
+## SIE carries the specialist work
 
-The frontier model plans; SIE does the work around it. Five primitives plus `decide`, each on a named step:
+| Role | Model (SIE Serverless) | Primitive |
+|---|---|---|
+| Find people, emails, phones and addresses in free text | `superlinked/pii-redact` | extract |
+| Decide whether a name or address is *this* customer | `BAAI/bge-m3` | encode (dense) |
+| Find the code that writes a field | `BAAI/bge-m3` | encode (dense + sparse) |
+| Order candidate code | `Qwen/Qwen3-Reranker-0.6B` | score |
+| Screen untrusted input and everything published | `Qwen/Qwen3Guard-Gen-4B` | generate |
+| Frontier fallback when the primary LLM is down | `deepseek-ai/DeepSeek-V4.1-Flash-1017` | generate |
 
-`extract` (traceback fields) · `classify` (failure kind) · `encode` (retrieval, sparse + dense) · `rerank` (candidate ordering) · `decide` (`/v1/decisions`, repair strategy) · `guard` (tool-call vetting) · and the SIE MCP server for integration.
+Model choice was measured, not assumed. GLiGuard-300M flagged benign deletion requests as unsafe on our tickets, so the guard role points at Qwen3Guard. That is a one-line change in `config.yaml`. Every call is cached by content hash and written to the ledger with its credits. The planner, investigator and surgeon run on DeepSeek V4.1 Flash through an OpenAI-compatible provider, with SIE as the fallback.
+
+## Run it
+
+```powershell
+scripts/setup.ps1                                   # or scripts/setup.sh; clones Oscar at 9d1f73c, installs
+# put SIE_API_KEY (and optionally a FRONTIER_* LLM) in .env
+python -m erasureproof demo --yes --surprise        # live world + Alice, Bob (ask, confirm), Carol, idempotency
+python -m erasureproof ablation                     # with vs without SIE on one snapshot
+python -m erasureproof publish runs/<demo> --ablation-dir runs/<ablation>
+python -m erasureproof verify                       # offline; add --tamper-demo to watch it fail
+python -m erasureproof pr --yes                     # push the agent's branch to YOUR fork and open the PR
+```
+
+Without `--yes`, every write stops and asks on the terminal, and shows the diff or SQL with its hash.
+
+### Use the tools from any coding agent
+
+```json
+{ "mcpServers": { "erasureproof": { "command": ".venv/Scripts/python.exe", "args": ["-m", "erasureproof", "mcp"],
+  "env": { "EP_APPROVAL_MODE": "deny" } } } }
+```
+
+External agents get exactly the internal guardrails. `tests/test_tools.py::test_mcp_external_client` starts the server in a separate process and checks that a `DROP TABLE` is refused over the wire.
+
+## What already exists
+
+| Product | Does | Does not |
+|---|---|---|
+| BigID, OneTrust, Transcend | discover personal data across systems, run DSAR workflows | read or patch the application whose code keeps writing it; prove a deletion with tests |
+| Bearer, Semgrep, Privado | statically flag code that logs or stores PII | run a real deletion, see what actually survives, fix it, verify on the running app |
+| Django packages (`django-gdpr-assist`, anonymisation helpers) | per-model anonymise hooks a developer writes by hand | find which models and copies need them |
+
+The new part is the closed loop: **runtime survivor → code line → test-first patch → verified on the live app → receipt → PR**.
+
+## Honest limits
+
+- One app is demonstrated. The loop and the store adapters are generic, and `app_adapter.py` holds the only Oscar-specific code, but "works on any app" is not claimed.
+- The LLM surgeon is not deterministic. When it cannot produce a verified fix within 3 attempts, the receipt says `unresolved`, and the copies are still erased.
+- The gold set is labelled by an oracle that knows what the world generator wrote, so the ablation covers this fixture only.
+- The off-site backup really is unverified, and the local backup really does still hold the customer until it expires. The receipt says both.
 
 ## Repository map
 
 | Path | Contents |
 |---|---|
-| [`docs/ALIGNMENT.md`](docs/ALIGNMENT.md) | Requirement-by-requirement audit against the official Track 2 brief |
-| [`docs/problem-statement.md`](docs/problem-statement.md) | The event brief |
-| [`docs/sie/`](docs/sie/) | SIE reference documentation snapshot used while building |
-| [`research/`](research/) | Prior art, landscape sweeps, white-space analysis, the council result |
-| [`scripts/check_repo.py`](scripts/check_repo.py) | Repository invariants, run in CI on every push |
-
-## Development
-
-```bash
-python scripts/check_repo.py      # repository invariants
-cp .env.example .env              # add your SIE_API_KEY from https://console.superlinked.com
-```
-
-The agent, MCP server and measurement harness land in the next commits.
+| `src/erasureproof/` | the agent: `orchestrator.py`, `agents/`, `tools/`, `policy/`, `detect/`, `stores/`, `sie/`, `proof/`, `evaluation/`, `world/` |
+| `verified-run/` | the published evidence: receipts, audit log, ledger, transcripts, patches, ablation, `numbers.json` |
+| `tests/` | unit and contract tests for policy, audit, detection, stores, tools, MCP |
+| `docs/architecture.md` | how it works |
+| `docs/problem-statement.md`, `docs/hackathon-context.md` | the brief |
+| `docs/design/` | the pre-build design set, with [what changed and why](docs/design/BUILT-VS-DESIGN.md) |
 
 ## Licence
 
-Apache-2.0 — see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
-
-Superlinked has permission to republish this project as an example.
+Apache-2.0, see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).

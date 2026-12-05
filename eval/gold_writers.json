@@ -1,0 +1,20 @@
+[
+  {
+    "survivor_store": "app_log",
+    "path": "src/oscar/apps/communication/utils.py",
+    "lines": [125, 136],
+    "why": "Dispatcher.send_email_messages logs the raw recipient address at INFO (line 133)"
+  },
+  {
+    "survivor_store": "db",
+    "path": "src/oscar/apps/customer/views.py",
+    "lines": [371, 372],
+    "why": "ProfileDeleteView.form_valid calls user.delete() and nothing else"
+  },
+  {
+    "survivor_store": "db",
+    "path": "src/oscar/apps/order/abstract_models.py",
+    "lines": [47, 58],
+    "why": "Order.user is on_delete=SET_NULL, so the order and its addresses outlive the account"
+  }
+]

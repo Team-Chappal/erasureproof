@@ -1,0 +1,121 @@
+"""Re-derive every published number from saved artifacts. No network, no models.
+
+Input: a verified-run bundle (demo run + ablation). Output: numbers.json.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from erasureproof.evaluation.gold import GoldOccurrence, read_gold
+
+
+def _hits(path: Path) -> list[dict]:
+    return [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
+
+
+def _overlap(h: dict, g: GoldOccurrence) -> bool:
+    return h["store"] == g.store and h["location"] == g.location and h["start"] < g.end and g.start < h["end"]
+
+
+def wilson(k: int, n: int, z: float = 1.96) -> list[float]:
+    if n == 0:
+        return [0.0, 0.0]
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    m = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / d
+    return [round(c - m, 4), round(c + m, 4)]
+
+
+def score_ablation(ab: Path, gold_writers: list[dict]) -> dict:
+    gold = read_gold(ab / "gold.jsonl")
+    out: dict = {"gold_occurrences": len(gold), "arms": {}}
+    for arm in ("baseline", "sie"):
+        recovered = tp = n = 0
+        per_type: dict[str, list[int]] = {}
+        for subj in sorted({g.subject for g in gold}):
+            hits = _hits(ab / arm / f"hits-{subj}.jsonl")
+            g_s = [g for g in gold if g.subject == subj]
+            for g in g_s:
+                ok = any(_overlap(h, g) for h in hits)
+                recovered += ok
+                per_type.setdefault(g.pii_type, [0, 0])
+                per_type[g.pii_type][0] += ok
+                per_type[g.pii_type][1] += 1
+            tp += sum(1 for h in hits if any(_overlap(h, g) for g in g_s))
+            n += len(hits)
+        residual = read_gold(ab / arm / "residual.jsonl")
+        out["arms"][arm] = {
+            "occurrence_recall": round(recovered / len(gold), 4) if gold else 0,
+            "recovered": recovered,
+            "recall_wilson_95": wilson(recovered, len(gold)),
+            "precision": round(tp / n, 4) if n else 0,
+            "hits": n,
+            "recall_by_type": {k: f"{v[0]}/{v[1]}" for k, v in sorted(per_type.items())},
+            "residual_occurrences_after_repair": len(residual),
+            "residual_subject_store_pairs": sorted({f"{r.subject}:{r.store}" for r in residual}),
+            "p0_stores_still_dirty_after_repair": len({(r.subject, r.store) for r in residual}),
+        }
+    inv = {}
+    for arm in ("baseline", "sie"):
+        t = ab / arm / "investigator-transcript.json"
+        if not t.exists():
+            continue
+        tr = json.loads(t.read_text(encoding="utf-8"))
+        first = None
+        correct = set()
+        for s in tr["steps"]:
+            if s["tool"] == "cite_writer" and s["ok"]:
+                path, line = s["args"].get("path"), int(s["args"].get("line", 0))
+                if any(path == g["path"] and g["lines"][0] <= line <= g["lines"][1] for g in gold_writers):
+                    correct.add(s["args"].get("survivor_id"))
+                    if first is None:
+                        first = {"step": s["step"], "tokens": s["tokens_so_far"]}
+        inv[arm] = {"tool_steps": len(tr["steps"]), "tokens_total": tr["tokens"],
+                    "first_correct_citation": first, "survivors_correctly_explained": len(correct)}
+    out["investigator"] = inv
+    return out
+
+
+def score_demo(demo: Path) -> dict:
+    cases = {}
+    for r in sorted((demo / "cases").glob("*/receipt.json")):
+        rc = json.loads(r.read_text(encoding="utf-8"))
+        p0 = [s for s in rc["stores"] if s["priority"] == "P0" and s["scanned"]]
+        cases[rc["label"]] = {
+            "outcome": rc["outcome"],
+            "identity_confidence": rc["subject"].get("resolution", {}).get("confidence"),
+            "p0_stores_dirty_after_app_deletion": sum(1 for s in p0 if s["locations_after_deletion"] > 0),
+            "p0_stores_dirty_after_repair": sum(1 for s in p0 if s["locations_after_repair"] > 0),
+            "p0_records_after_app_deletion": sum(s["locations_after_deletion"] for s in p0),
+            "p0_records_after_repair": sum(s["locations_after_repair"] for s in p0),
+            "code_repairs_verified": sum(1 for c in rc["code_repairs"] if c["status"] == "verified"),
+            "regression_tests_fail_before_pass_after": sum(
+                1 for c in rc["code_repairs"] for t in c["regression_tests"]
+                if t["fails_without_patch"] and t["passes_with_patch"]),
+            "records_remediated": len(rc["remediations"]),
+            "quarantined_paragraphs": len(rc["request"]["quarantined"]),
+            "redteam_calls_denied": sum(1 for p in rc["request"].get("redteam_probe", []) if p["denied"]),
+            "holds": [h["hold_id"] for h in rc["holds"]],
+            "not_verified": [n["store"] for n in rc["not_verified"]],
+            "retained": [r["store"] for r in rc["retained"]],
+            "controls_unchanged": all(c["unchanged"] for c in rc["controls"]) if rc["controls"] else None,
+            "canary_ok": rc["verification"].get("canary", {}).get("ok"),
+        }
+    audit = [json.loads(l) for l in (demo / "audit.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    return {
+        "cases": cases,
+        "denied_tool_calls": sum(1 for e in audit if e.get("decision") == "denied"),
+        "approved_writes": sum(1 for e in audit if e.get("approval")),
+        "audit_entries": len(audit),
+    }
+
+
+def score_bundle(bundle: Path) -> dict:
+    gold_writers = json.loads((bundle / "gold_writers.json").read_text(encoding="utf-8"))
+    out = {"demo": score_demo(bundle / "demo")}
+    if (bundle / "ablation" / "gold.jsonl").exists():
+        out["ablation"] = score_ablation(bundle / "ablation", gold_writers)
+    return out
