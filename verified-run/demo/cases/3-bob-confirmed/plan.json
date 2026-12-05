@@ -1,0 +1,60 @@
+{
+  "source": "llm (numes:deepseek/deepseek-v4.1-flash:free)",
+  "decisions": [
+    {
+      "survivor_id": "S01",
+      "kind": "code",
+      "hypothesis": "The application logs the customer's email address in a 'Sending email to' message, so the log statement must be fixed and covered by a regression test."
+    },
+    {
+      "survivor_id": "S02",
+      "kind": "code",
+      "hypothesis": "The application logs the customer's email address in a 'Sending email to' message, so the log statement must be fixed and covered by a regression test."
+    },
+    {
+      "survivor_id": "S03",
+      "kind": "data",
+      "hypothesis": "The address row survives only inside a zip backup, which is an external immutable copy that must be erased directly."
+    },
+    {
+      "survivor_id": "S04",
+      "kind": "data",
+      "hypothesis": "The user row survives only inside a zip backup, which is an external immutable copy that must be erased directly."
+    },
+    {
+      "survivor_id": "S05",
+      "kind": "data",
+      "hypothesis": "The communication email row survives only inside a zip backup, which is an external immutable copy that must be erased directly."
+    },
+    {
+      "survivor_id": "S06",
+      "kind": "data",
+      "hypothesis": "The communication email body survives only inside a zip backup, which is an external immutable copy that must be erased directly."
+    },
+    {
+      "survivor_id": "S07",
+      "kind": "data",
+      "hypothesis": "The staff-typed order note survives only inside a zip backup, which is an external immutable copy that must be erased directly."
+    },
+    {
+      "survivor_id": "S08",
+      "kind": "data",
+      "hypothesis": "The shipping address row survives only inside a zip backup, which is an external immutable copy that must be erased directly."
+    },
+    {
+      "survivor_id": "S09",
+      "kind": "data",
+      "hypothesis": "The customer details survive in a downloaded CSV export, which is an external copy that must be erased directly."
+    },
+    {
+      "survivor_id": "S10",
+      "kind": "data",
+      "hypothesis": "The recipient email survives in the sent-mail outbox, which is an external copy that must be erased directly."
+    },
+    {
+      "survivor_id": "S11",
+      "kind": "data",
+      "hypothesis": "The order confirmation email with address details survives in the sent-mail outbox, which is an external copy that must be erased directly."
+    }
+  ]
+}

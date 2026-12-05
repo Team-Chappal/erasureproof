@@ -1,0 +1,60 @@
+{
+  "source": "llm (numes:deepseek/deepseek-v4.1-flash:free)",
+  "decisions": [
+    {
+      "survivor_id": "S01",
+      "kind": "code",
+      "hypothesis": "The application log statement writes the recipient email address, so logging should redact or avoid PII and a regression test is needed."
+    },
+    {
+      "survivor_id": "S02",
+      "kind": "code",
+      "hypothesis": "The application log statement writes the recipient email address, so logging should redact or avoid PII and a regression test is needed."
+    },
+    {
+      "survivor_id": "S03",
+      "kind": "data",
+      "hypothesis": "The address PII survives only in an immutable zip backup outside application control, so the existing backup copy must be erased."
+    },
+    {
+      "survivor_id": "S04",
+      "kind": "data",
+      "hypothesis": "The user email and name survive only in an immutable zip backup outside application control, so the existing backup copy must be erased."
+    },
+    {
+      "survivor_id": "S05",
+      "kind": "data",
+      "hypothesis": "The communication email address survives only in an immutable zip backup outside application control, so the existing backup copy must be erased."
+    },
+    {
+      "survivor_id": "S06",
+      "kind": "data",
+      "hypothesis": "The email body and recipient PII survive only in an immutable zip backup outside application control, so the existing backup copy must be erased."
+    },
+    {
+      "survivor_id": "S07",
+      "kind": "data",
+      "hypothesis": "The staff-authored order note containing a name survives in an immutable zip backup outside application control, so the existing backup copy must be erased."
+    },
+    {
+      "survivor_id": "S08",
+      "kind": "data",
+      "hypothesis": "The shipping address PII survives only in an immutable zip backup outside application control, so the existing backup copy must be erased."
+    },
+    {
+      "survivor_id": "S11",
+      "kind": "data",
+      "hypothesis": "The CSV export is a downloaded copy outside application control, so the existing export file must be erased."
+    },
+    {
+      "survivor_id": "S12",
+      "kind": "data",
+      "hypothesis": "The sent-mail outbox log stores the recipient email outside application control, so the existing mail log must be erased."
+    },
+    {
+      "survivor_id": "S13",
+      "kind": "data",
+      "hypothesis": "The sent order-confirmation email in the outbox contains address, name, and email PII outside application control, so the existing mail log must be erased."
+    }
+  ]
+}

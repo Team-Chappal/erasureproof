@@ -1,0 +1,145 @@
+{
+  "gold_sha256": "sha256:049fc7036d4cea0b21cbc5a2100938ff8adb251bce7b277e1aefee2f9d480d8c",
+  "gold_occurrences": 163,
+  "subjects": [
+    "alice",
+    "bob_a",
+    "carol"
+  ],
+  "arms": {
+    "baseline": {
+      "per_subject": {
+        "alice": {
+          "gold": 66,
+          "recovered": 58,
+          "hits": 58,
+          "true_hits": 58
+        },
+        "bob_a": {
+          "gold": 48,
+          "recovered": 48,
+          "hits": 49,
+          "true_hits": 48
+        },
+        "carol": {
+          "gold": 49,
+          "recovered": 49,
+          "hits": 49,
+          "true_hits": 49
+        }
+      },
+      "residual_occurrences": 5,
+      "residual_stores": [
+        [
+          "alice",
+          "db"
+        ],
+        [
+          "alice",
+          "inbound/warehouse_export.json"
+        ]
+      ]
+    },
+    "sie": {
+      "per_subject": {
+        "alice": {
+          "gold": 66,
+          "recovered": 65,
+          "hits": 65,
+          "true_hits": 65
+        },
+        "bob_a": {
+          "gold": 48,
+          "recovered": 48,
+          "hits": 51,
+          "true_hits": 50
+        },
+        "carol": {
+          "gold": 49,
+          "recovered": 49,
+          "hits": 49,
+          "true_hits": 49
+        }
+      },
+      "residual_occurrences": 1,
+      "residual_stores": [
+        [
+          "alice",
+          "inbound/warehouse_export.json"
+        ]
+      ]
+    }
+  },
+  "investigator": {
+    "baseline": [
+      {
+        "trial": 1,
+        "tokens_total": 35358,
+        "steps": 10,
+        "tokens_to_first_correct": 35358,
+        "steps_to_first_correct": 7,
+        "citations": 2,
+        "correct_citations": 1,
+        "survivors_correctly_explained": 1,
+        "model": "numes:deepseek/deepseek-v4.1-flash:free"
+      },
+      {
+        "trial": 2,
+        "tokens_total": 69567,
+        "steps": 15,
+        "tokens_to_first_correct": 69567,
+        "steps_to_first_correct": 11,
+        "citations": 2,
+        "correct_citations": 1,
+        "survivors_correctly_explained": 1,
+        "model": "numes:deepseek/deepseek-v4.1-flash:free"
+      },
+      {
+        "trial": 3,
+        "tokens_total": 82354,
+        "steps": 16,
+        "tokens_to_first_correct": 82354,
+        "steps_to_first_correct": 13,
+        "citations": 2,
+        "correct_citations": 2,
+        "survivors_correctly_explained": 2,
+        "model": "numes:deepseek/deepseek-v4.1-flash:free"
+      }
+    ],
+    "sie": [
+      {
+        "trial": 1,
+        "tokens_total": 59035,
+        "steps": 15,
+        "tokens_to_first_correct": 59035,
+        "steps_to_first_correct": 10,
+        "citations": 2,
+        "correct_citations": 2,
+        "survivors_correctly_explained": 2,
+        "model": "numes:deepseek/deepseek-v4.1-flash:free"
+      },
+      {
+        "trial": 2,
+        "tokens_total": 23284,
+        "steps": 9,
+        "tokens_to_first_correct": 23284,
+        "steps_to_first_correct": 5,
+        "citations": 2,
+        "correct_citations": 1,
+        "survivors_correctly_explained": 1,
+        "model": "numes:deepseek/deepseek-v4.1-flash:free"
+      },
+      {
+        "trial": 3,
+        "tokens_total": 60515,
+        "steps": 15,
+        "tokens_to_first_correct": 60515,
+        "steps_to_first_correct": 11,
+        "citations": 2,
+        "correct_citations": 2,
+        "survivors_correctly_explained": 2,
+        "model": "numes:deepseek/deepseek-v4.1-flash:free"
+      }
+    ]
+  }
+}

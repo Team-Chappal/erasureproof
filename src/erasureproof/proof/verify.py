@@ -33,9 +33,11 @@ def lookup(numbers: dict, path: str):
     return cur
 
 
-def fmt(v) -> str:
-    if isinstance(v, float) and 0 <= v <= 1:
-        return f"{v * 100:.0f}%"
+def fmt(v, key: str = "") -> str:
+    if isinstance(v, float) and 0 <= v <= 1 and key.rsplit(".", 1)[-1] in ("occurrence_recall", "precision"):
+        return f"{v * 100:.1f}%"
+    if isinstance(v, int) and abs(v) >= 10000:
+        return f"{v:,}"
     return str(v)
 
 
@@ -129,8 +131,8 @@ def verify_bundle(bundle: Path, readme: Path | None = None) -> list[tuple[str, b
         wrong = []
         for key, shown in marks:
             try:
-                if fmt(lookup(numbers, key)) != shown.strip():
-                    wrong.append(f"{key}: README {shown!r} vs {fmt(lookup(numbers, key))!r}")
+                if fmt(lookup(numbers, key), key) != shown.strip():
+                    wrong.append(f"{key}: README {shown!r} vs {fmt(lookup(numbers, key), key)!r}")
             except (KeyError, IndexError, ValueError):
                 wrong.append(f"{key}: not in numbers.json")
         results.append(

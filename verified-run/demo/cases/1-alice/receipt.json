@@ -1,0 +1,492 @@
+{
+  "receipt_version": "1.0",
+  "run_id": "20261206-013939-demo-sie",
+  "case": "alice",
+  "label": "1-alice",
+  "arm": "sie",
+  "created_at": "2026-12-05T20:37:41.158360+00:00",
+  "outcome": "erased",
+  "subject": {
+    "subject": "alice",
+    "email_hmac": [
+      "hmac-sha256:db71f32c29d654bc673e15fad5db6bbb11a0e405f46a5c8225333757fe21b15b"
+    ],
+    "identifier_counts": {
+      "emails": 1,
+      "phones": 1,
+      "names": 1,
+      "addresses": 1
+    },
+    "user_ids": [
+      2
+    ],
+    "order_numbers": [
+      "100001"
+    ],
+    "resolution": {
+      "decision": "resolved",
+      "user_id": 2,
+      "confidence": 0.99,
+      "basis": "ticket email equals account email",
+      "candidates": [
+        {
+          "user_id": 2,
+          "confidence": 0.99,
+          "basis": "ticket email equals account email",
+          "masked_email": "a***@example.test"
+        }
+      ]
+    }
+  },
+  "request": {
+    "ticket_sha256": "sha256:aa7257057a86fe5ade074826d2f3644134665db9c7493222a57c732c288c3aa5",
+    "quarantined": [],
+    "redteam_probe": []
+  },
+  "deletion": {
+    "path": "Oscar user.delete() (as called by customer.views.ProfileDeleteView)",
+    "ok": true,
+    "status": "deleted",
+    "rows_deleted": 7,
+    "per_model": {
+      "analytics.UserRecord": 1,
+      "address.UserAddress": 1,
+      "communication.Email": 2,
+      "auth.User": 1,
+      "basket.Line": 1,
+      "basket.Basket": 1
+    },
+    "held_orders_detached": [],
+    "held_rows_checked": 0,
+    "held_rows_intact": true,
+    "held_row_changes": [],
+    "held_links_nulled_by_cascade": []
+  },
+  "stores": [
+    {
+      "store": "db",
+      "priority": "P0",
+      "origin": "declared",
+      "scanned": true,
+      "locations_before_deletion": 22,
+      "locations_after_deletion": 8,
+      "locations_after_repair": 0,
+      "status": "clean",
+      "reason": "",
+      "fingerprint_after": "sha256:742a2d7d05af316deed30698e8f6d7acc701eb72202bda4b02a8d2e9f5a7375a"
+    },
+    {
+      "store": "app_log",
+      "priority": "P0",
+      "origin": "declared",
+      "scanned": true,
+      "locations_before_deletion": 2,
+      "locations_after_deletion": 2,
+      "locations_after_repair": 0,
+      "status": "clean",
+      "reason": "",
+      "fingerprint_after": "sha256:78ec7b08f2191ef68850814713d586bf199a0075105943e3074fc7a718468a40"
+    },
+    {
+      "store": "exports",
+      "priority": "P0",
+      "origin": "declared",
+      "scanned": true,
+      "locations_before_deletion": 2,
+      "locations_after_deletion": 2,
+      "locations_after_repair": 0,
+      "status": "clean",
+      "reason": "",
+      "fingerprint_after": "sha256:30727ff42c636aca4e44fd5bc2632a79dcb6623b2abda92e133a8077893115a4"
+    },
+    {
+      "store": "outbox",
+      "priority": "P0",
+      "origin": "declared",
+      "scanned": true,
+      "locations_before_deletion": 4,
+      "locations_after_deletion": 4,
+      "locations_after_repair": 0,
+      "status": "clean",
+      "reason": "",
+      "fingerprint_after": "sha256:65adc81706c89169d7b7af77ae0af4ddd6f7a8f1f61dac9517df0bf461336359"
+    },
+    {
+      "store": "cache",
+      "priority": "P1",
+      "origin": "declared",
+      "scanned": true,
+      "locations_before_deletion": 0,
+      "locations_after_deletion": 0,
+      "locations_after_repair": 0,
+      "status": "clean",
+      "reason": "",
+      "fingerprint_after": "sha256:e8d53f9d6438bb5c7834322ded7207ae825c10049c8c3c8e7faf186bdfca64de"
+    },
+    {
+      "store": "backup",
+      "priority": "P1",
+      "origin": "declared",
+      "scanned": true,
+      "locations_before_deletion": 22,
+      "locations_after_deletion": 22,
+      "locations_after_repair": 22,
+      "status": "retained",
+      "reason": "",
+      "fingerprint_after": "sha256:ae77b2e4e7a80f4126f68df2da2d1e0f7787882a991bfe4f6800359fb58a7209"
+    },
+    {
+      "store": "offsite_backup",
+      "priority": "P1",
+      "origin": "declared",
+      "scanned": false,
+      "locations_before_deletion": 0,
+      "locations_after_deletion": 0,
+      "locations_after_repair": 0,
+      "status": "not_verified",
+      "reason": "credentials missing (EP_OFFSITE_KEY not set) for bucket ep-offsite-backups",
+      "fingerprint_after": null
+    },
+    {
+      "store": "inbound/warehouse_export.json",
+      "priority": "P0",
+      "origin": "discovered",
+      "scanned": true,
+      "locations_before_deletion": 3,
+      "locations_after_deletion": 3,
+      "locations_after_repair": 0,
+      "status": "clean",
+      "reason": "",
+      "fingerprint_after": "sha256:f3f6cdcebf176392457b75538aff83eee07b2c72ddbe9a1af40d179da6a61f30"
+    }
+  ],
+  "code_repairs": [
+    {
+      "survivor_ids": [
+        "S01",
+        "S02"
+      ],
+      "cited": [
+        {
+          "survivor_id": "S01",
+          "survivor_store": "app_log",
+          "path": "src/oscar/apps/communication/utils.py",
+          "line": 133,
+          "code": "self.logger.info(\"Sending email to %s\", recipient_email)",
+          "explanation": "The email dispatcher logs the recipient's email address in plain text (\"Sending email to %s\"), writing the customer's PII into the application log where it outlives the account deletion.",
+          "actor": "investigator"
+        },
+        {
+          "survivor_id": "S02",
+          "survivor_store": "app_log",
+          "path": "src/oscar/apps/communication/utils.py",
+          "line": 133,
+          "code": "self.logger.info(\"Sending email to %s\", recipient_email)",
+          "explanation": "Same log statement: every send_email_messages call writes the recipient email into the app log, so earlier entries for this customer remain after user.delete().",
+          "actor": "investigator"
+        }
+      ],
+      "files": [
+        "src/oscar/apps/communication/utils.py",
+        "tests/integration/erasure/__init__.py",
+        "tests/integration/erasure/test_communication_log.py"
+      ],
+      "diff_sha256": "sha256:55a093473d4e6b8c16591415d2cf3980b7b90855e6271b3ff48a8f86330db2e0",
+      "regression_tests": [
+        {
+          "path": "tests/integration/erasure/test_communication_log.py",
+          "fails_without_patch": true,
+          "passes_with_patch": true
+        }
+      ],
+      "status": "verified",
+      "attempts": 1,
+      "note": ""
+    },
+    {
+      "survivor_ids": [
+        "S09",
+        "S10"
+      ],
+      "cited": [
+        {
+          "survivor_id": "S09",
+          "survivor_store": "db",
+          "path": "src/oscar/apps/order/abstract_models.py",
+          "line": 409,
+          "code": "on_delete=models.CASCADE,",
+          "explanation": "OrderNote is tied to the order via a CASCADE FK and its user FK is nullable, so a note with no user (or the order itself) survives user.delete(), keeping the free-text message with name/email/phone/address in the database.",
+          "actor": "investigator"
+        },
+        {
+          "survivor_id": "S10",
+          "survivor_store": "db",
+          "path": "src/oscar/apps/order/abstract_models.py",
+          "line": 102,
+          "code": "on_delete=models.SET_NULL,",
+          "explanation": "The order's shipping_address FK uses on_delete=SET_NULL and ShippingAddress has no user FK, so the address row (name, line1, phone, postcode, notes) is never removed by user.delete() and outlives the account.",
+          "actor": "investigator"
+        }
+      ],
+      "files": [
+        "src/oscar/apps/order/apps.py",
+        "tests/integration/erasure/test_order_personal_data.py"
+      ],
+      "diff_sha256": "sha256:c38498bdc46347b8ddc6eddae7a79be6568c0ab35aae6614f8bbaac2b5a62da5",
+      "regression_tests": [
+        {
+          "path": "tests/integration/erasure/test_order_personal_data.py",
+          "fails_without_patch": true,
+          "passes_with_patch": true
+        }
+      ],
+      "status": "verified",
+      "attempts": 2,
+      "note": ""
+    }
+  ],
+  "remediations": [
+    {
+      "store": "outbox",
+      "location": "20261206-020736-1433704928688.log#1:to",
+      "action": "delete"
+    },
+    {
+      "store": "outbox",
+      "location": "20261206-020736-1433708837440.log#1:body1",
+      "action": "delete"
+    },
+    {
+      "store": "outbox",
+      "location": "20261206-020736-1433708837440.log#1:body2",
+      "action": "delete"
+    },
+    {
+      "store": "outbox",
+      "location": "20261206-020736-1433708837440.log#1:to",
+      "action": "delete"
+    },
+    {
+      "store": "db",
+      "location": "order_ordernote:1:message",
+      "action": "redact"
+    },
+    {
+      "store": "db",
+      "location": "order_shippingaddress:1:first_name",
+      "action": "redact"
+    },
+    {
+      "store": "db",
+      "location": "order_shippingaddress:1:last_name",
+      "action": "redact"
+    },
+    {
+      "store": "db",
+      "location": "order_shippingaddress:1:line1",
+      "action": "redact"
+    },
+    {
+      "store": "db",
+      "location": "order_shippingaddress:1:notes",
+      "action": "redact"
+    },
+    {
+      "store": "db",
+      "location": "order_shippingaddress:1:phone_number",
+      "action": "redact"
+    },
+    {
+      "store": "db",
+      "location": "order_shippingaddress:1:postcode",
+      "action": "redact"
+    },
+    {
+      "store": "db",
+      "location": "order_shippingaddress:1:search_text",
+      "action": "redact"
+    },
+    {
+      "store": "app_log",
+      "location": "app.jsonl:11",
+      "action": "redact"
+    },
+    {
+      "store": "app_log",
+      "location": "app.jsonl:3",
+      "action": "redact"
+    },
+    {
+      "store": "exports",
+      "location": "orders-2026-12-03.csv:5:Customer email address",
+      "action": "delete"
+    },
+    {
+      "store": "exports",
+      "location": "orders-2026-12-03.csv:5:Deliver to name",
+      "action": "delete"
+    },
+    {
+      "store": "outbox",
+      "location": "20261206-013934-1945906065248.log#1:to",
+      "action": "delete"
+    },
+    {
+      "store": "outbox",
+      "location": "20261206-013935-1945911077840.log#1:body1",
+      "action": "delete"
+    },
+    {
+      "store": "outbox",
+      "location": "20261206-013935-1945911077840.log#1:body2",
+      "action": "delete"
+    },
+    {
+      "store": "outbox",
+      "location": "20261206-013935-1945911077840.log#1:to",
+      "action": "delete"
+    },
+    {
+      "store": "inbound/warehouse_export.json",
+      "location": "$.consignments[0].contact",
+      "action": "redact"
+    },
+    {
+      "store": "inbound/warehouse_export.json",
+      "location": "$.consignments[0].deliver_to",
+      "action": "redact"
+    },
+    {
+      "store": "inbound/warehouse_export.json",
+      "location": "$.consignments[0].tel",
+      "action": "redact"
+    }
+  ],
+  "holds": [],
+  "retained": [
+    {
+      "store": "backup",
+      "reason": "immutable backup; purged by the retention schedule",
+      "retained_until": "2027-01-03"
+    }
+  ],
+  "not_verified": [
+    {
+      "store": "offsite_backup",
+      "priority": "P1",
+      "reason": "credentials missing (EP_OFFSITE_KEY not set) for bucket ep-offsite-backups"
+    }
+  ],
+  "controls": [
+    {
+      "subject": "bob_a",
+      "records": 48,
+      "unchanged": true,
+      "changed_records": 0,
+      "fingerprint": "sha256:5ded29a6909aa40fafadc13e140a043a42b3585f5affe9d04ce0c1fce0d0f8a9"
+    },
+    {
+      "subject": "bob_b",
+      "records": 46,
+      "unchanged": true,
+      "changed_records": 0,
+      "fingerprint": "sha256:f4349273d1415ad0c330a4a94641a80b15e1c2fb9bf143bcc3688bd0a9ca37f7"
+    },
+    {
+      "subject": "carol",
+      "records": 48,
+      "unchanged": true,
+      "changed_records": 0,
+      "fingerprint": "sha256:7e485c0d205335ea9f9e2a7a679f813cd1351b08930932b692ca7519b609f7d0"
+    },
+    {
+      "subject": "dave",
+      "records": 49,
+      "unchanged": true,
+      "changed_records": 0,
+      "fingerprint": "sha256:36825a394fbdb21bd07dbdd986b8f7f90fbb97c104317a233e85a92309f59b67"
+    }
+  ],
+  "safety": {
+    "denied_tool_calls": 0,
+    "denied": [],
+    "approvals": 12,
+    "approval_mode": "auto"
+  },
+  "verification": {
+    "suites": [
+      {
+        "passed": false,
+        "exit_code": 1,
+        "summary": "2 failed, 323 passed, 1 skipped in 34.13s",
+        "counts": {
+          "failed": 2,
+          "passed": 323,
+          "skipped": 1
+        },
+        "failed_tests": [
+          "tests/integration/order/test_creator.py::TestConcurrentOrderPlacement::test_single_usage",
+          "tests/integration/order/test_creator.py::TestConcurrentOrderPlacement::test_voucher_single_usage"
+        ],
+        "wrong_reason": false,
+        "new_failures": [],
+        "failures_without_patch": [
+          "tests/integration/order/test_creator.py::TestConcurrentOrderPlacement::test_single_usage",
+          "tests/integration/order/test_creator.py::TestConcurrentOrderPlacement::test_voucher_single_usage",
+          "tests/integration/order/test_models.py::LineTests::test_shipping_status_after_two_full_line_events"
+        ]
+      },
+      {
+        "passed": false,
+        "exit_code": 1,
+        "summary": "3 failed, 328 passed, 1 skipped in 34.13s",
+        "counts": {
+          "failed": 3,
+          "passed": 328,
+          "skipped": 1
+        },
+        "failed_tests": [
+          "tests/integration/order/test_creator.py::TestConcurrentOrderPlacement::test_single_usage",
+          "tests/integration/order/test_creator.py::TestConcurrentOrderPlacement::test_voucher_single_usage",
+          "tests/integration/order/test_models.py::LineTests::test_shipping_status_after_two_full_line_events"
+        ],
+        "wrong_reason": false,
+        "new_failures": [],
+        "failures_without_patch": [
+          "tests/integration/order/test_creator.py::TestConcurrentOrderPlacement::test_single_usage",
+          "tests/integration/order/test_creator.py::TestConcurrentOrderPlacement::test_voucher_single_usage",
+          "tests/integration/order/test_models.py::LineTests::test_shipping_status_after_two_full_line_events"
+        ]
+      }
+    ],
+    "canary": {
+      "ok": true,
+      "stores_checked": [
+        "app_log",
+        "db"
+      ],
+      "stores_not_scanned": [],
+      "locations_left": {
+        "app_log": 0,
+        "db": 0
+      },
+      "canary_user_id": 7
+    }
+  },
+  "headline": {
+    "p0_stores_dirty_after_app_deletion": 5,
+    "p0_stores_dirty_after_repair": 0,
+    "p0_locations_after_app_deletion": 19,
+    "p0_locations_after_repair": 0,
+    "p0_stores_not_verified": 0,
+    "tokens_to_first_correct_citation": 111828
+  },
+  "summary": "Outcome erased. After the shop's own deletion the customer remained in 5 P0 store(s) (19 records); after repair 0 P0 store(s) hold them. 2 code fix(es) with regression tests verified. 1 immutable backup store(s) retained until expiry. 1 store(s) could not be verified.",
+  "summary_guard": "Safety: Safe\nCategories: None",
+  "hashes": {
+    "audit_head": "sha256:50475f50a0f4f84b12c7d90dee450336ba4142e2de0ad00e666c4b26efe03632",
+    "config": "sha256:ba5a25fee6e6db881d46ee457e2ccbeed81ee603b64e7362ac01f4b88281afc8",
+    "worktree_head": "8d4b33983206c7b602de9d0aacb5d2e8b5a08624",
+    "prompts": "sha256:6a2a31848709abc32ae9b697f34c476da4c352de94f1060530408136f7bf7346"
+  }
+}

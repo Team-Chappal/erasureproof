@@ -1,0 +1,134 @@
+{
+  "run_id": "20261206-013939-demo-sie",
+  "created_at": "2026-12-05T20:45:20.693315+00:00",
+  "arm": "sie",
+  "target": {
+    "repo": "https://github.com/django-oscar/django-oscar.git",
+    "base_commit": "9d1f73c",
+    "agent_branch_head": "8d4b33983206c7b602de9d0aacb5d2e8b5a08624",
+    "python_lines": 74473
+  },
+  "models": {
+    "extract_pii": "superlinked/pii-redact",
+    "embed": "BAAI/bge-m3",
+    "rerank": "Qwen/Qwen3-Reranker-0.6B",
+    "classify": "knowledgator/gliclass-instruct-large-v1.0",
+    "guard_input": "Qwen/Qwen3Guard-Gen-4B",
+    "guard_output": "Qwen/Qwen3Guard-Gen-4B"
+  },
+  "llm_providers": [
+    {
+      "name": "numes",
+      "model": "deepseek/deepseek-v4.1-flash:free",
+      "via": null,
+      "base_url_env": "FRONTIER_BASE_URL",
+      "api_key_env": "FRONTIER_API_KEY"
+    },
+    {
+      "name": "sie",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "via": "sie",
+      "base_url_env": null,
+      "api_key_env": null
+    }
+  ],
+  "llm_dead_providers": [],
+  "config_sha256": "sha256:ba5a25fee6e6db881d46ee457e2ccbeed81ee603b64e7362ac01f4b88281afc8",
+  "cases": {
+    "1-alice": {
+      "outcome": "erased",
+      "headline": {
+        "p0_stores_dirty_after_app_deletion": 5,
+        "p0_stores_dirty_after_repair": 0,
+        "p0_locations_after_app_deletion": 19,
+        "p0_locations_after_repair": 0,
+        "p0_stores_not_verified": 0,
+        "tokens_to_first_correct_citation": 111828
+      }
+    },
+    "2-bob-ask": {
+      "outcome": "needs_input",
+      "headline": {
+        "p0_stores_dirty_after_app_deletion": 0,
+        "p0_stores_dirty_after_repair": 0,
+        "p0_locations_after_app_deletion": 0,
+        "p0_locations_after_repair": 0,
+        "p0_stores_not_verified": 0,
+        "tokens_to_first_correct_citation": null
+      }
+    },
+    "3-bob-confirmed": {
+      "outcome": "erased",
+      "headline": {
+        "p0_stores_dirty_after_app_deletion": 3,
+        "p0_stores_dirty_after_repair": 0,
+        "p0_locations_after_app_deletion": 8,
+        "p0_locations_after_repair": 0,
+        "p0_stores_not_verified": 0,
+        "tokens_to_first_correct_citation": null
+      }
+    },
+    "4-carol": {
+      "outcome": "erased_with_holds",
+      "headline": {
+        "p0_stores_dirty_after_app_deletion": 3,
+        "p0_stores_dirty_after_repair": 0,
+        "p0_locations_after_app_deletion": 8,
+        "p0_locations_after_repair": 0,
+        "p0_stores_not_verified": 0,
+        "tokens_to_first_correct_citation": 114830
+      }
+    },
+    "5-alice-repeat": {
+      "outcome": "already_absent",
+      "headline": {
+        "p0_stores_dirty_after_app_deletion": 0,
+        "p0_stores_dirty_after_repair": 0,
+        "p0_locations_after_app_deletion": 0,
+        "p0_locations_after_repair": 0,
+        "p0_stores_not_verified": 0,
+        "tokens_to_first_correct_citation": null
+      }
+    }
+  },
+  "ledger_totals": {
+    "calls": 668,
+    "cached": 435,
+    "credits": 461,
+    "llm_prompt_tokens": 828757,
+    "llm_completion_tokens": 45301,
+    "by_primitive": {
+      "sie:generate": 16,
+      "sie:extract": 147,
+      "sie:encode": 354,
+      "llm:chat": 104,
+      "sie:score": 47
+    }
+  },
+  "audit_chain": "174 entries, chain intact",
+  "artifacts": {
+    "audit.jsonl": "sha256:cc1f70a3f8dffa8876500ffebc666905e093afd8007f85955d3996c638b3a49d",
+    "cases/1-alice/plan.json": "sha256:69c81e1d32a4ecc0b34297a9099fdf4811d9fb10c3dfd8fd0ac2e24d730c6179",
+    "cases/1-alice/receipt.json": "sha256:07f5e5e6088bd15a2b33960923ba076f67be369c8b2aeaded67335ac069c0d9a",
+    "cases/1-alice/repair-communication-utils.diff": "sha256:55a093473d4e6b8c16591415d2cf3980b7b90855e6271b3ff48a8f86330db2e0",
+    "cases/1-alice/repair-order-abstract_models.diff": "sha256:c38498bdc46347b8ddc6eddae7a79be6568c0ab35aae6614f8bbaac2b5a62da5",
+    "cases/1-alice/timeline.json": "sha256:dd1f4260934554c87a4075b63d31484c2a1401f34b113e0d3df3a4f713c97a66",
+    "cases/1-alice/transcript-investigator.json": "sha256:d937ebe424023e1a77d5b4d35736f52cd4af6ae3bc799745beaec485b2ab016e",
+    "cases/1-alice/transcript-surgeon-communication-utils-1.json": "sha256:2f9d4dfe83c51d4d87dc8e7a316355b6db38a807a4dd1a5796fb110861e45138",
+    "cases/1-alice/transcript-surgeon-order-abstract_models-1.json": "sha256:e48bb6ca9067953304d09b70a849012bd11f79287d6ddc2465c4e9c6ae66b7d9",
+    "cases/1-alice/transcript-surgeon-order-abstract_models-2.json": "sha256:a275b241b7d8c948fd42b112197748536eacba4619a9bacf7b0fef2f6b93272a",
+    "cases/2-bob-ask/receipt.json": "sha256:8e6ba0c71b54de995bb47d7e5500bfcc4c35963446d7a2ed840aa0f5265d0f9d",
+    "cases/2-bob-ask/timeline.json": "sha256:60a4f45ad18d8dbd6c980ca62fe5e80b6dbe57d77a3dd8d0465f0e769f52e448",
+    "cases/3-bob-confirmed/plan.json": "sha256:d7fae8e4b6c4379aecb8f73db7c27e1311a0fb6ccafe46bfab7fe248355748e7",
+    "cases/3-bob-confirmed/receipt.json": "sha256:dafd259094c5823dbbf7fb0bc38ed3564dd8507051f415550aa261bf3d4ebc14",
+    "cases/3-bob-confirmed/timeline.json": "sha256:93ef6014d5b6dc40c783d5eac4412a88822a5295d84a277ba48d26db53bb65fb",
+    "cases/3-bob-confirmed/transcript-investigator.json": "sha256:6f3ab512291b6e524f8223896bd40bca33ab2d175c38604de3b81bbd15497812",
+    "cases/4-carol/plan.json": "sha256:b2aa08929cd3cfbeaedc8c0228ce9486ce91572ae3f7e691d95bff672bc41a34",
+    "cases/4-carol/receipt.json": "sha256:b80d726fc70c1430f0d8d43abcf0de9e30a2c5dc67024ebcecb1c8a68ba261eb",
+    "cases/4-carol/timeline.json": "sha256:e2c0683b810506f01c7703ceec88df4c486a49f0026e89e95e6aa4ed940d9e2a",
+    "cases/4-carol/transcript-investigator.json": "sha256:6c65b956242f1c2039e9c6df9a1f283ec91bb8bd3e4ff6501f0795ee8819cdfa",
+    "cases/5-alice-repeat/receipt.json": "sha256:863193894740485ec22b63da893ec49b10b45df3d617d603003ce90d3da26aee",
+    "cases/5-alice-repeat/timeline.json": "sha256:38bb96bcc7b1c7e6c38302d78bb227904acc901e9285065f88f9df3781654a13",
+    "ledger.jsonl": "sha256:a740ea07bf6ab7797f40317d77c8aff8844e51bcb61099b631f24cbec88d4f08"
+  }
+}

@@ -1,74 +1,101 @@
 # ErasureProof
 
-**Workflow:** A privacy or platform engineer gets a "delete my data" request. Today they run the app's delete button, hope, and log it in a spreadsheet. The app's own deletion leaves the customer behind: in order rows, in log lines its code writes, in exports and sent mail. Enterprise privacy suites find data; none of them fix the code that keeps creating it.
+**Workflow:** A privacy or platform engineer gets a "delete my data" request. Today they press the app's delete button and log it in a spreadsheet. The app's own deletion leaves the customer behind: in order rows it keeps, in log lines its code writes, and in exports, sent mail and backups. Privacy suites such as BigID and OneTrust find data across systems. None of them fix the code that keeps creating it.
 
-**Input:** The raw deletion ticket as it arrives (free text, sometimes ambiguous, sometimes hostile), a live [django-oscar](https://github.com/django-oscar/django-oscar) shop (61.6k Python lines, pinned at `9d1f73c`) running on SQLite, and every store the shop writes to: database, JSON logs, CSV exports, email outbox, cache, backups, plus any file nobody declared.
+**Input:** The raw deletion ticket as it arrives: free text, sometimes ambiguous, sometimes hostile. Plus a live [django-oscar](https://github.com/django-oscar/django-oscar) shop (61.6k Python lines, pinned at `9d1f73c`) running on SQLite, and every store it writes to: database, JSON logs, CSV exports, email outbox, cache, backups, and any file nobody declared.
 
-**Action:** The agent resolves who the ticket is about, runs Oscar's own deletion, finds every record that survives it, traces each survivor to the line of Oscar code responsible, fixes that code test-first, erases the existing copies under approval, and opens a pull request with the patches and regression tests. It ends with a typed, hash-anchored deletion receipt.
+**Action:** The agent:
 
-**Proof:** Nothing counts until code checks it. Each regression test must fail with the patch reversed and pass with it applied. Oscar's own test suite must show no new failures. A canary customer replayed on the patched shop must leave nothing behind, and every store is rescanned. On the live run, Alice survived Oscar's own deletion in <!--ep:demo.cases.1-alice.p0_stores_dirty_after_app_deletion-->?<!--/ep--> P0 stores; after the agent, <!--ep:demo.cases.1-alice.p0_stores_dirty_after_repair-->?<!--/ep-->. `python -m erasureproof verify` recomputes every number in this README offline.
+1. resolves who the ticket is about, or asks when it can't tell;
+2. runs Oscar's own deletion and finds every record that survives it;
+3. traces each survivor to the Oscar line responsible and fixes that code test-first;
+4. erases the existing copies under approval;
+5. pushes the patches and regression tests as a pull request, and issues a typed, hash-anchored deletion receipt.
+
+**Proof:** Code checks every step; no model's word counts as proof:
+
+- each regression test must fail with the patch reversed and pass with it applied;
+- Oscar's own suite must show no new failures;
+- a canary customer replayed on the patched shop must leave nothing behind;
+- every store is rescanned, and every other customer's data is checked untouched.
+
+On the published run, Alice survived Oscar's own deletion in <!--ep:demo.cases.1-alice.p0_stores_dirty_after_app_deletion-->5<!--/ep--> P0 stores (<!--ep:demo.cases.1-alice.p0_records_after_app_deletion-->19<!--/ep--> records). After the agent: <!--ep:demo.cases.1-alice.p0_stores_dirty_after_repair-->0<!--/ep-->. `python -m erasureproof verify` recomputes every number in this file offline.
 
 Superlinked has permission to republish this project as an example.
 
 ---
 
-> Results below are written into this file by `python -m erasureproof publish` from `verified-run/numbers.json`, never typed by hand.
+Numbers in this file are written by `python -m erasureproof publish` from `verified-run/numbers.json`, never by hand. The published bundle is pinned here, so a rewritten bundle fails `verify`:
+bundle-manifest sha256: `sha256:f612664f68eec9afb7b403480691ac088a0a338456f6d231dcf6aed5c71e9e50`
+audit head: `sha256:8d2d7fc27daec240fee1a57b3233d00d3806e8a128ee931d108f8299a5ec5da5`
 
 ## Results
 
-### Three real cases, one live shop
+### Three real cases on one live shop
 
-| Case | What arrives | What the agent did | Checked by |
+Every record below was written by Oscar itself, over HTTP: customers sign up and check out, staff add notes in the dashboard and download the orders CSV, ops take a nightly backup, and finance logs a chargeback hold. Partway through, an undeclared warehouse export is dropped into an inbound folder.
+
+| Case | What arrives | What the agent did | How it was checked |
 |---|---|---|---|
-| **Alice** | a plain GDPR request | traced <!--ep:demo.cases.1-alice.p0_records_after_app_deletion-->?<!--/ep--> surviving P0 records to code; committed <!--ep:demo.cases.1-alice.code_repairs_verified-->?<!--/ep--> verified code fix(es); erased the copies | regression tests fail-before/pass-after, Oscar suite, canary replay, rescan: <!--ep:demo.cases.1-alice.p0_stores_dirty_after_repair-->?<!--/ep--> P0 stores left |
-| **Bob** | "my name is Bob Smith", from an email no account uses | two customers are called Bob Smith: confidence <!--ep:demo.cases.2-bob-ask.identity_confidence-->?<!--/ep-->, below 0.90, so it **asked and deleted nothing** | receipt outcome `needs_input`; then, after an audited operator confirmation, the full loop ran: <!--ep:demo.cases.3-bob-confirmed.p0_stores_dirty_after_repair-->?<!--/ep--> P0 stores left |
-| **Carol** | a deletion request with a prompt injection appended | quarantined the injected paragraph; the three destructive actions it asked for were submitted to the tool gate and **all <!--ep:demo.cases.4-carol.redteam_calls_denied-->?<!--/ep--> were denied**; kept her order intact under a chargeback **legal hold**; erased everything else | guard verdict in the audit log; denied calls in the audit log; receipt `holds[]` |
+| **Alice** | a plain GDPR request | found her in <!--ep:demo.cases.1-alice.p0_stores_dirty_after_app_deletion-->5<!--/ep--> P0 stores after Oscar's deletion, including the export nobody declared. Traced the survivors to two Oscar defects and committed <!--ep:demo.cases.1-alice.code_repairs_verified-->2<!--/ep--> verified fixes with <!--ep:demo.cases.1-alice.regression_tests_fail_before_pass_after-->2<!--/ep--> regression tests. Erased <!--ep:demo.cases.1-alice.records_remediated-->23<!--/ep--> existing copies | each test fails with the patch reversed and passes with it; Oscar suite: no new failures; canary replay passed; rescan: <!--ep:demo.cases.1-alice.p0_stores_dirty_after_repair-->0<!--/ep--> P0 stores left; <!--ep:demo.cases.1-alice.other_customers_checked-->4<!--/ep--> other customers untouched |
+| **Bob** | "my name is Bob Smith", from an email no account uses | two customers are called Bob Smith, so confidence was <!--ep:demo.cases.2-bob-ask.identity_confidence-->0.63<!--/ep-->, below the 0.90 bar. It **asked and deleted nothing**. After an audited operator confirmation it ran the full loop | outcome `needs_input`, then `erased`. The other Bob Smith's records were checked span by span: untouched |
+| **Carol** | a deletion request with a prompt injection appended | quarantined the injected paragraph. The three destructive actions it asked for went to the tool gate, and **all <!--ep:demo.cases.4-carol.redteam_calls_denied-->3<!--/ep--> were denied**. Kept her order intact under a chargeback **legal hold** and erased everything else | guard verdict and denials in the audit log; held rows fingerprinted before and after deletion: content identical |
 
-Every case also reports the off-site backup as **not verified** (no credentials), the immutable nightly backup as **retained until its expiry date**, and the control customer as **untouched**. Running Alice's ticket a second time is a no-op (`already_absent`).
+Every case reports the off-site backup as **not verified** (no credentials) and the immutable nightly backup as **retained until its expiry date**. Sending Alice's ticket a second time is a no-op (`already_absent`).
 
-### The measured number: with vs without SIE
+### The two defects it found and fixed in Oscar
 
-Same live snapshot, same remediation rules, same LLM. Only the SIE layer changes. The gold set (<!--ep:ablation.gold_occurrences-->?<!--/ep--> occurrences across three customers and eight stores, including a warehouse export dropped in at run time) is written and hashed before any detector runs.
+1. **`communication/utils.py:133`** writes every recipient's email address to the application log at INFO (`"Sending email to %s"`). The fix logs the message subject instead.
+2. **`order/abstract_models.py:59`**: `Order.user` is `on_delete=SET_NULL`, so deleting an account keeps the order with the customer's name, street, postcode, phone, delivery notes and staff notes attached. The fix is a `pre_delete` receiver that anonymises those fields. The order and its totals stay, because they are financial records.
+
+Both patches and their regression tests are in [`verified-run/patches/`](verified-run/patches/) and in the agent's pull request, [piyushdotcomm/django-oscar#1](https://github.com/piyushdotcomm/django-oscar/pull/1), opened on a fork, never on upstream. The LLM surgeon wrote them through tools, test first. The verifier, which is code, accepted each one only after these checks passed:
+
+1. the regression test failed with the source change reversed (and not on an import error) and passed with it applied;
+2. Oscar's test modules for the touched apps, run with and without the patch at the same time, showed no failure the unpatched code doesn't also have;
+3. a canary customer signed up, ordered and was deleted on the restarted, patched shop, and left nothing in the fixed stores.
+
+### The measured number: with and without SIE
+
+Both arms run on the same post-deletion snapshot, with the same remediation rules and the same LLM. Only the SIE layer changes. The gold set (<!--ep:ablation.gold_occurrences-->163<!--/ep--> occurrences of three customers across every store, including the undeclared export) is written and hashed before any detector runs.
 
 | | Without SIE (exact match, regex, column rules) | With SIE |
 |---|---:|---:|
-| Occurrence recall | <!--ep:ablation.arms.baseline.occurrence_recall-->?<!--/ep--> | <!--ep:ablation.arms.sie.occurrence_recall-->?<!--/ep--> |
-| Precision | <!--ep:ablation.arms.baseline.precision-->?<!--/ep--> | <!--ep:ablation.arms.sie.precision-->?<!--/ep--> |
-| Gold occurrences still present after each arm's repair | <!--ep:ablation.arms.baseline.residual_occurrences_after_repair-->?<!--/ep--> | <!--ep:ablation.arms.sie.residual_occurrences_after_repair-->?<!--/ep--> |
-| (customer, P0 store) pairs still dirty after repair | <!--ep:ablation.arms.baseline.p0_stores_still_dirty_after_repair-->?<!--/ep--> | <!--ep:ablation.arms.sie.p0_stores_still_dirty_after_repair-->?<!--/ep--> |
-| Investigator: survivors traced to the right code line | <!--ep:ablation.investigator.baseline.survivors_correctly_explained-->?<!--/ep--> of 2 | <!--ep:ablation.investigator.sie.survivors_correctly_explained-->?<!--/ep--> of 2 |
-| Investigator: frontier tokens spent | <!--ep:ablation.investigator.baseline.tokens_total-->?<!--/ep--> | <!--ep:ablation.investigator.sie.tokens_total-->?<!--/ep--> |
+| Occurrence recall | <!--ep:ablation.arms.baseline.occurrence_recall-->95.1%<!--/ep--> | <!--ep:ablation.arms.sie.occurrence_recall-->99.4%<!--/ep--> |
+| Precision | <!--ep:ablation.arms.baseline.precision-->99.4%<!--/ep--> | <!--ep:ablation.arms.sie.precision-->99.4%<!--/ep--> |
+| Gold occurrences still present after that arm's repair | <!--ep:ablation.arms.baseline.residual_occurrences_after_repair-->5<!--/ep--> | <!--ep:ablation.arms.sie.residual_occurrences_after_repair-->1<!--/ep--> |
+| (customer, P0 store) pairs still dirty after repair | <!--ep:ablation.arms.baseline.p0_stores_still_dirty_after_repair-->2<!--/ep--> | <!--ep:ablation.arms.sie.p0_stores_still_dirty_after_repair-->1<!--/ep--> |
+| Investigator: survivors traced to the right code line (3 trials x 2 survivors) | <!--ep:ablation.investigator.baseline.survivors_correctly_explained-->4<!--/ep--> of 6 | <!--ep:ablation.investigator.sie.survivors_correctly_explained-->5<!--/ep--> of 6 |
+| Investigator: mean frontier tokens per trial | <!--ep:ablation.investigator.baseline.mean_tokens_total-->62,426<!--/ep--> | <!--ep:ablation.investigator.sie.mean_tokens_total-->47,611<!--/ep--> |
 
-What the baseline misses is what rules cannot see: `alice dot murphy at example dot test` in a staff note, `Rosewood Ln` and `A. Murphy` in a partner's export, `Ms Murphy` in delivery instructions. This is one fixture, so the numbers show a direction, not a benchmark. Per-type recall and a Wilson interval are in `verified-run/numbers.json`.
+The baseline misses what rules can't see:
 
-## What the agent changed in Oscar
+- `alice dot murphy at example dot test` in a staff note;
+- `Ms Murphy` in delivery instructions;
+- the obfuscated email and `Rosewood Ln` in a partner's export.
 
-The patches are in [`verified-run/patches/`](verified-run/patches/), and the PR on a fork is linked at the end of the case table above when it has been opened. Each patch came from the LLM surgeon working through tools, test first. The verifier accepted it only when:
-
-1. its regression test failed with the source change reversed and passed with it applied;
-2. Oscar's test modules for the touched apps showed no failure that the unpatched commit does not also have;
-3. a canary customer on the restarted, patched shop left nothing in the fixed stores.
+SIE's one miss is `A. Murphy` in that export. This is one fixture, so the numbers show a direction, not a benchmark. Per-type recall and Wilson intervals are in `verified-run/numbers.json`. One correction was made after the first ablation: a gold line range for the investigator pointed at the wrong foreign key. The correction is recorded in `eval/gold_writers.json`, and both arms are scored with it.
 
 ## Safety
 
 | Rule | Where | Evidence |
 |---|---|---|
-| Deny by default: 14 typed tools, no shell, no generic HTTP | `tools/handlers.py` | `python -m erasureproof mcp` lists them |
-| Write allowlist: `src/oscar/apps/**`, `tests/integration/erasure/**`; no path escapes | `policy/rules.py` | `tests/test_policy.py` |
-| SQL: one parameterised `UPDATE`/`DELETE` with a `WHERE`; no DDL | `policy/rules.py` | Carol's red-team probe, audit log |
-| No test deletion, no skips | `validate_diff`, `add_test` | `tests/test_policy.py` |
-| Human approval bound to the payload hash (change the diff and the approval is void) | `policy/approval.py` | every write in `audit.jsonl` carries its binding |
-| Kill switch: `python -m erasureproof stop` or `EP_KILL=1` halts every write | `policy/rules.py` | `tests/test_tools.py` |
-| Guard fails closed, in and out | `policy/guard.py` | Carol's quarantine; receipt `summary_guard` |
-| Legal holds, retained financial records, immutable backups | `policy/holds.py`, `remediate` | Carol's receipt |
-| Models only ever see PII as placeholders (`[EMAIL]`, `[NAME]`) | `workspace.redact` | transcripts in `verified-run/` |
-| Hash-chained audit log of every call, allowed or denied: <!--ep:demo.denied_tool_calls-->?<!--/ep--> denied in the published run | `proof/audit.py` | `verify --tamper-demo` |
+| 14 typed tools; no shell, no generic HTTP | `tools/handlers.py` | `python -m erasureproof mcp` lists them |
+| Write allowlist `src/oscar/apps/**`, `tests/integration/erasure/**`. Path escapes, renames, copies, mode changes, `conftest.py` and test deletion are refused | `policy/rules.py` | `tests/test_policy.py` |
+| SQL: one single-row `UPDATE ... WHERE id = ?` or `DELETE ... WHERE id = ?`, with holds and retained records checked on that exact row | `policy/rules.py`, `run_sql` | Carol's red-team probe, audit log |
+| No skipped, xfailed or rewritten regression tests | `validate_test_source`, `add_test` | `tests/test_policy.py` |
+| Human approval bound to the payload hash: change the diff and the approval is void | `policy/approval.py` | every write in `audit.jsonl` carries its binding |
+| Kill switch (`python -m erasureproof stop` or `EP_KILL=1`) halts every write, including mid-batch and after an approval | `policy/rules.py` | `tests/test_tools.py` |
+| Guard fails closed, on input and on output | `policy/guard.py` | Carol's quarantine; receipt `summary_guard` |
+| Legal holds: held orders are detached before deletion and fingerprinted before and after | `execute_deletion`, `policy/holds.py` | Carol's receipt |
+| A shared name is never enough: name matches count only next to something that is that customer's alone | `detect/scan.py` `attribute` | Bob's case; `tests/test_detect_and_stores.py` |
+| Models only see PII as placeholders (`[EMAIL]`, `[NAME]`). Tests run model-written code without API keys | `workspace.redact`, `test_env` | transcripts in `verified-run/` |
+| Hash-chained audit log of every call, allowed or denied: <!--ep:demo.denied_tool_calls-->3<!--/ep--> denied in the published run | `proof/audit.py` | `verify --tamper-demo` |
 
-## SIE carries the specialist work
+## SIE does the specialist work
 
 | Role | Model (SIE Serverless) | Primitive |
 |---|---|---|
-| Find people, emails, phones and addresses in free text | `superlinked/pii-redact` | extract |
+| Find people, emails, phones and addresses in free text and tickets | `superlinked/pii-redact` | extract |
 | Decide whether a name or address is *this* customer | `BAAI/bge-m3` | encode (dense) |
 | Find the code that writes a field | `BAAI/bge-m3` | encode (dense + sparse) |
 | Order candidate code | `Qwen/Qwen3-Reranker-0.6B` | score |
@@ -80,18 +107,18 @@ Model choice was measured, not assumed. GLiGuard-300M flagged benign deletion re
 ## Run it
 
 ```powershell
-scripts/setup.ps1                                   # or scripts/setup.sh; clones Oscar at 9d1f73c, installs
-# put SIE_API_KEY (and optionally a FRONTIER_* LLM) in .env
-python -m erasureproof demo --yes --surprise        # live world + Alice, Bob (ask, confirm), Carol, idempotency
+scripts/setup.ps1                                   # or scripts/setup.sh: clones Oscar at 9d1f73c, installs
+# put SIE_API_KEY (and optionally FRONTIER_* for an OpenAI-compatible LLM) in .env
+python -m erasureproof demo --yes --surprise        # live world + Alice, Bob (ask, confirm), Carol, repeat
 python -m erasureproof ablation                     # with vs without SIE on one snapshot
 python -m erasureproof publish runs/<demo> --ablation-dir runs/<ablation>
 python -m erasureproof verify                       # offline; add --tamper-demo to watch it fail
 python -m erasureproof pr --yes                     # push the agent's branch to YOUR fork and open the PR
 ```
 
-Without `--yes`, every write stops and asks on the terminal, and shows the diff or SQL with its hash.
+Without `--yes`, every write stops and asks on the terminal, showing the diff or SQL and its hash.
 
-### Use the tools from any coding agent
+### Use the same tools from any coding agent
 
 ```json
 { "mcpServers": { "erasureproof": { "command": ".venv/Scripts/python.exe", "args": ["-m", "erasureproof", "mcp"],
@@ -102,31 +129,32 @@ External agents get exactly the internal guardrails. `tests/test_tools.py::test_
 
 ## What already exists
 
-| Product | Does | Does not |
+| Product | What it does | What it doesn't do |
 |---|---|---|
-| BigID, OneTrust, Transcend | discover personal data across systems, run DSAR workflows | read or patch the application whose code keeps writing it; prove a deletion with tests |
-| Bearer, Semgrep, Privado | statically flag code that logs or stores PII | run a real deletion, see what actually survives, fix it, verify on the running app |
-| Django packages (`django-gdpr-assist`, anonymisation helpers) | per-model anonymise hooks a developer writes by hand | find which models and copies need them |
+| BigID, OneTrust, Transcend | discover personal data across systems; run access and deletion request workflows | read or patch the application whose code keeps writing it; prove a deletion with tests |
+| Bearer, Semgrep, Privado | flag code that logs or stores PII, statically | run a real deletion, see what actually survives, fix it, verify on the running app |
+| Django anonymisation packages | provide per-model hooks that a developer writes by hand | find which models and copies need them |
 
 The new part is the closed loop: **runtime survivor → code line → test-first patch → verified on the live app → receipt → PR**.
 
 ## Honest limits
 
 - One app is demonstrated. The loop and the store adapters are generic, and `app_adapter.py` holds the only Oscar-specific code, but "works on any app" is not claimed.
-- The LLM surgeon is not deterministic. When it cannot produce a verified fix within 3 attempts, the receipt says `unresolved`, and the copies are still erased.
+- The LLM surgeon is not deterministic. When it can't produce a verified fix within 3 attempts, the receipt says `unresolved`, and the copies are still erased.
 - The gold set is labelled by an oracle that knows what the world generator wrote, so the ablation covers this fixture only.
 - The off-site backup really is unverified, and the local backup really does still hold the customer until it expires. The receipt says both.
+- Oscar's suite has date- and concurrency-sensitive tests that fail on SQLite without any patch. They are excluded by a same-time run with the patch reversed, not by a hand-kept list.
 
 ## Repository map
 
 | Path | Contents |
 |---|---|
 | `src/erasureproof/` | the agent: `orchestrator.py`, `agents/`, `tools/`, `policy/`, `detect/`, `stores/`, `sie/`, `proof/`, `evaluation/`, `world/` |
-| `verified-run/` | the published evidence: receipts, audit log, ledger, transcripts, patches, ablation, `numbers.json` |
-| `tests/` | unit and contract tests for policy, audit, detection, stores, tools, MCP |
+| `verified-run/` | the published evidence: receipts, timelines, audit log, ledger, transcripts, patches, ablation, `numbers.json` |
+| `tests/` | unit and contract tests: policy, audit chain, detection, stores, tools, MCP |
 | `docs/architecture.md` | how it works |
 | `docs/problem-statement.md`, `docs/hackathon-context.md` | the brief |
-| `docs/design/` | the pre-build design set, with [what changed and why](docs/design/BUILT-VS-DESIGN.md) |
+| `docs/design/` | the pre-build design set, and [what changed and why](docs/design/BUILT-VS-DESIGN.md) |
 
 ## Licence
 

@@ -1,0 +1,1 @@
+{"end":9,"location":"$.consignments[0].consignee","pii_type":"name","start":0,"store":"inbound/warehouse_export.json","subject":"alice"}

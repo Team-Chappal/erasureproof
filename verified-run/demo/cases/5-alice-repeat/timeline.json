@@ -1,0 +1,12 @@
+[
+  {
+    "t": 0.0,
+    "stage": "intake",
+    "msg": "ticket received (206 chars); screening with the input guard"
+  },
+  {
+    "t": 0.0,
+    "stage": "resolve",
+    "msg": "no_match: confidence 0.00 (no customer matches the ticket)"
+  }
+]

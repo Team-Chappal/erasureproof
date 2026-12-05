@@ -1,0 +1,27 @@
+[
+  {
+    "t": 0.0,
+    "stage": "intake",
+    "msg": "ticket received (175 chars); screening with the input guard"
+  },
+  {
+    "t": 0.0,
+    "stage": "resolve",
+    "msg": "needs_input: confidence 0.63 (name only (similarity 1.00); tie with 1 other customer(s))"
+  },
+  {
+    "t": 0.0,
+    "stage": "resolve",
+    "msg": "  candidate user 3 b***@example.test: 0.70 (name only (similarity 1.00))"
+  },
+  {
+    "t": 0.0,
+    "stage": "resolve",
+    "msg": "  candidate user 4 r***@example.test: 0.70 (name only (similarity 1.00))"
+  },
+  {
+    "t": 0.0,
+    "stage": "resolve",
+    "msg": "STOP: below the 0.90 identity threshold. Asking the operator; nothing deleted."
+  }
+]

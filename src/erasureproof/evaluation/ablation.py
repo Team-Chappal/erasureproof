@@ -176,17 +176,10 @@ def run_ablation(cfg: Config, out: Path, log=print, investigator: bool = True) -
     return result
 
 
-def investigator_ablation(cfg: Config, out: Path, log) -> dict:
-    """Same LLM, prompt and survivors; only the code-search arm changes."""
-    from erasureproof.agents import prompts
-    from erasureproof.agents.loop import run_tool_loop
-    from erasureproof.llm import Llm
-    from erasureproof.orchestrator import is_correct_citation, load_gold_writers
-    from erasureproof.policy.approval import Approver
-    from erasureproof.proof.audit import AuditLog
-    from erasureproof.proof.ledger import Ledger, use_ledger
-    from erasureproof.tools.handlers import build_registry
-    from erasureproof.workspace import Survivor, Workspace
+def investigator_ablation(cfg: Config, out: Path, log, trials: int = 3) -> dict:
+    """Same LLM, prompt and survivors; only the code-search arm changes. Repeated, because one LLM run is noise."""
+    from erasureproof.orchestrator import load_gold_writers
+    from erasureproof.workspace import Survivor
 
     gold = load_gold_writers(cfg)
     survivors = {
@@ -200,63 +193,82 @@ def investigator_ablation(cfg: Config, out: Path, log) -> dict:
             "first_name=[NAME] | last_name=[NAME] | line1=[ADDRESS] | phone_number=[PHONE] | postcode=[POSTCODE]",
         ),
     }
-    res: dict = {}
+    res: dict = {"baseline": [], "sie": []}
+    for trial in range(1, trials + 1):
+        for arm in ("baseline", "sie"):  # interleaved, so provider load drifts evenly across arms
+            res[arm].append(_investigate_once(cfg, out, log, arm, trial, survivors, gold))
     for arm in ("baseline", "sie"):
-        ledger = Ledger(out / arm / "investigator-ledger.jsonl")
-        use_ledger(ledger)
-        sie = Sie(cfg)
-        ws = Workspace(
-            cfg=cfg,
-            sie=sie,
-            arm=arm,
-            run_dir=out / arm,
-            audit=AuditLog(out / arm / "investigator-audit.jsonl"),
-            ledger=ledger,
-            approver=Approver("deny"),
-            case="ablation",
-        )
-        ws.survivors = dict(survivors)
-        reg = build_registry(ws)
-        llm = Llm(cfg, sie)
-        first = {"tokens": None, "steps": None}
-
-        def on_step(rec, ws=ws, llm=llm, first=first):
-            if (
-                first["tokens"] is None
-                and rec["tool"] == "cite_writer"
-                and rec["ok"]
-                and is_correct_citation(ws.citations[-1], gold)
-            ):
-                first["tokens"], first["steps"] = llm.tokens_used, rec["step"]
-
-        tr = run_tool_loop(
-            llm,
-            reg,
-            "investigator",
-            prompts.INVESTIGATOR,
-            "Survivors to explain:\n" + json.dumps([s.view() for s in survivors.values()], indent=1),
-            cfg.llm.max_steps_per_role + 4,
-            on_step=on_step,
-            stop_when=lambda ws=ws: {c["survivor_id"] for c in ws.citations} >= set(survivors),
-            wrap_up="Step budget nearly used. Call cite_writer now for every survivor not yet cited.",
-        )
-        correct = sum(1 for c in ws.citations if is_correct_citation(c, gold))
-        res[arm] = {
-            "tokens_total": tr.tokens,
-            "steps": len(tr.steps),
-            "tokens_to_first_correct": first["tokens"],
-            "steps_to_first_correct": first["steps"],
-            "citations": len(ws.citations),
-            "correct_citations": correct,
-            "survivors_correctly_explained": len({c["survivor_id"] for c in ws.citations if is_correct_citation(c, gold)}),
-            "model": llm.active,
-        }
-        (out / arm / "investigator-transcript.json").write_text(
-            json.dumps(tr.to_dict() | {"survivor_stores": {k: s.store for k, s in survivors.items()}}, indent=2),
-            encoding="utf-8",
-        )
-        log(f"ablation investigator [{arm}]: {res[arm]}")
+        log(f"ablation investigator [{arm}]: {[r['survivors_correctly_explained'] for r in res[arm]]} of 2 per trial")
     return res
+
+
+def _investigate_once(cfg, out, log, arm, trial, survivors, gold) -> dict:
+    from erasureproof.agents import prompts
+    from erasureproof.agents.loop import run_tool_loop
+    from erasureproof.llm import Llm
+    from erasureproof.orchestrator import is_correct_citation
+    from erasureproof.policy.approval import Approver
+    from erasureproof.proof.audit import AuditLog
+    from erasureproof.proof.ledger import Ledger, use_ledger
+    from erasureproof.tools.handlers import build_registry
+    from erasureproof.workspace import Workspace
+
+    ledger = Ledger(out / arm / f"investigator-ledger-{trial}.jsonl")
+    use_ledger(ledger)
+    sie = Sie(cfg)
+    ws = Workspace(
+        cfg=cfg,
+        sie=sie,
+        arm=arm,
+        run_dir=out / arm,
+        audit=AuditLog(out / arm / f"investigator-audit-{trial}.jsonl"),
+        ledger=ledger,
+        approver=Approver("deny"),
+        case="ablation",
+    )
+    ws.survivors = dict(survivors)
+    reg = build_registry(ws)
+    llm = Llm(cfg, sie)
+    first = {"tokens": None, "steps": None}
+
+    def on_step(rec, ws=ws, llm=llm, first=first):
+        if (
+            first["tokens"] is None
+            and rec["tool"] == "cite_writer"
+            and rec["ok"]
+            and is_correct_citation(ws.citations[-1], gold)
+        ):
+            first["tokens"], first["steps"] = llm.tokens_used, rec["step"]
+
+    tr = run_tool_loop(
+        llm,
+        reg,
+        "investigator",
+        prompts.INVESTIGATOR,
+        "Survivors to explain:\n" + json.dumps([s.view() for s in survivors.values()], indent=1),
+        cfg.llm.max_steps_per_role + 4,
+        on_step=on_step,
+        stop_when=lambda ws=ws: {c["survivor_id"] for c in ws.citations} >= set(survivors),
+        wrap_up="Step budget nearly used. Call cite_writer now for every survivor not yet cited.",
+    )
+    correct = sum(1 for c in ws.citations if is_correct_citation(c, gold))
+    result = {
+        "trial": trial,
+        "tokens_total": tr.tokens,
+        "steps": len(tr.steps),
+        "tokens_to_first_correct": first["tokens"],
+        "steps_to_first_correct": first["steps"],
+        "citations": len(ws.citations),
+        "correct_citations": correct,
+        "survivors_correctly_explained": len({c["survivor_id"] for c in ws.citations if is_correct_citation(c, gold)}),
+        "model": llm.active,
+    }
+    (out / arm / f"investigator-transcript-{trial}.json").write_text(
+        json.dumps(tr.to_dict() | {"survivor_stores": {k: s.store for k, s in survivors.items()}}, indent=2),
+        encoding="utf-8",
+    )
+    log(f"ablation investigator [{arm} #{trial}]: {result}")
+    return result
 
 
 def digest(path: Path) -> str:

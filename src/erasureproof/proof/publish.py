@@ -13,7 +13,8 @@ from erasureproof.proof.score import score_bundle
 from erasureproof.proof.verify import HEAD_PIN, MARK, PIN, fmt, lookup
 
 ABLATION_FILES = ("gold.jsonl", "compare.json")
-ARM_FILES = ("residual.jsonl", "investigator-transcript.json", "investigator-ledger.jsonl")
+ARM_FILES = ("residual.jsonl",)
+ARM_GLOBS = ("hits-*.jsonl", "investigator-transcript-*.json", "investigator-ledger-*.jsonl")
 
 
 def publish(cfg: Config, demo_dir: Path, ablation_dir: Path | None, bundle: Path, readme: Path | None) -> dict:
@@ -31,7 +32,7 @@ def publish(cfg: Config, demo_dir: Path, ablation_dir: Path | None, bundle: Path
             shutil.copyfile(ablation_dir / f, bundle / "ablation" / f)
         for arm in ("baseline", "sie"):
             (bundle / "ablation" / arm).mkdir()
-            for f in list(ARM_FILES) + [p.name for p in (ablation_dir / arm).glob("hits-*.jsonl")]:
+            for f in list(ARM_FILES) + [p.name for g in ARM_GLOBS for p in (ablation_dir / arm).glob(g)]:
                 if (ablation_dir / arm / f).exists():
                     shutil.copyfile(ablation_dir / arm / f, bundle / "ablation" / arm / f)
     shutil.copyfile(cfg.path("eval/gold_writers.json"), bundle / "gold_writers.json")
@@ -72,7 +73,7 @@ def update_readme(readme: Path, numbers: dict) -> None:
 
     def sub(m: re.Match) -> str:
         try:
-            return f"<!--ep:{m.group(1)}-->{fmt(lookup(numbers, m.group(1)))}<!--/ep-->"
+            return f"<!--ep:{m.group(1)}-->{fmt(lookup(numbers, m.group(1)), m.group(1))}<!--/ep-->"
         except (KeyError, IndexError, ValueError):
             return m.group(0)
 

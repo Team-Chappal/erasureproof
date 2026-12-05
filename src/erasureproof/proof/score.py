@@ -60,31 +60,37 @@ def score_ablation(ab: Path, gold_writers: list[dict]) -> dict:
         }
     inv = {}
     for arm in ("baseline", "sie"):
-        t = ab / arm / "investigator-transcript.json"
-        if not t.exists():
+        trials = sorted((ab / arm).glob("investigator-transcript-*.json"))
+        if not trials:
             continue
-        tr = json.loads(t.read_text(encoding="utf-8"))
-        stores_of = tr.get("survivor_stores", {})
-        first = None
-        correct = set()
-        for s in tr["steps"]:
-            if s["tool"] == "cite_writer" and s["ok"]:
-                path, line = s["args"].get("path"), int(s["args"].get("line", 0))
-                sid = s["args"].get("survivor_id")
-                if any(
-                    path == g["path"]
-                    and g["lines"][0] <= line <= g["lines"][1]
-                    and g.get("survivor_store") == stores_of.get(sid)
-                    for g in gold_writers
-                ):
-                    correct.add(sid)
-                    if first is None:
-                        first = {"step": s["step"], "tokens": s["tokens_so_far"]}
+        runs = []
+        for t in trials:
+            tr = json.loads(t.read_text(encoding="utf-8"))
+            stores_of = tr.get("survivor_stores", {})
+            first = None
+            correct = set()
+            for s in tr["steps"]:
+                if s["tool"] == "cite_writer" and s["ok"]:
+                    path, line = s["args"].get("path"), int(s["args"].get("line", 0))
+                    sid = s["args"].get("survivor_id")
+                    if any(
+                        path == g["path"] and g["lines"][0] <= line <= g["lines"][1]
+                        and g.get("survivor_store") == stores_of.get(sid)
+                        for g in gold_writers
+                    ):
+                        correct.add(sid)
+                        if first is None:
+                            first = s["tokens_so_far"]
+            runs.append({"survivors_correctly_explained": len(correct), "tokens_total": tr["tokens"],
+                         "tokens_to_first_correct": first, "tool_steps": len(tr["steps"])})
+        n = len(runs)
         inv[arm] = {
-            "tool_steps": len(tr["steps"]),
-            "tokens_total": tr["tokens"],
-            "first_correct_citation": first,
-            "survivors_correctly_explained": len(correct),
+            "trials": n,
+            "survivors_correctly_explained": sum(r["survivors_correctly_explained"] for r in runs),
+            "survivors_attempted": 2 * n,
+            "mean_tokens_total": round(sum(r["tokens_total"] for r in runs) / n),
+            "mean_tool_steps": round(sum(r["tool_steps"] for r in runs) / n, 1),
+            "per_trial": runs,
         }
     out["investigator"] = inv
     return out

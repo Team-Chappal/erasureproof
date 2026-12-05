@@ -1,0 +1,5 @@
+{"end":104,"location":"order_ordernote:1:message","pii_type":"email","start":68,"store":"db","subject":"alice"}
+{"end":62,"location":"order_shippingaddress:1:notes","pii_type":"name","start":53,"store":"db","subject":"alice"}
+{"end":9,"location":"$.consignments[0].consignee","pii_type":"name","start":0,"store":"inbound/warehouse_export.json","subject":"alice"}
+{"end":36,"location":"$.consignments[0].contact","pii_type":"email","start":0,"store":"inbound/warehouse_export.json","subject":"alice"}
+{"end":22,"location":"$.consignments[0].deliver_to","pii_type":"address","start":11,"store":"inbound/warehouse_export.json","subject":"alice"}

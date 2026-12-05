@@ -1,0 +1,722 @@
+[
+  {
+    "t": 0.0,
+    "stage": "intake",
+    "msg": "ticket received (206 chars); screening with the input guard"
+  },
+  {
+    "t": 0.2,
+    "stage": "resolve",
+    "msg": "resolved: confidence 0.99 (ticket email equals account email)"
+  },
+  {
+    "t": 0.3,
+    "stage": "trace",
+    "msg": "account [2] traced: {'emails': 1, 'phones': 1, 'names': 1, 'addresses': 1}, orders 1, holds []"
+  },
+  {
+    "t": 4.2,
+    "stage": "inventory",
+    "msg": "subject found in: db=22, app_log=2, exports=2, outbox=4, backup=22, offsite_backup=-1, inbound/warehouse_export.json=3; fingerprinted 4 other customers as controls"
+  },
+  {
+    "t": 5.0,
+    "stage": "delete",
+    "msg": "Oscar's deletion ran: 7 rows removed by the cascade"
+  },
+  {
+    "t": 5.3,
+    "stage": "scan",
+    "msg": "survivors after the app's own deletion: 16 records in ['db', 'app_log', 'exports', 'outbox', 'backup', 'inbound/warehouse_export.json']"
+  },
+  {
+    "t": 5.3,
+    "stage": "scan",
+    "msg": "  S01 app_log:app.jsonl:11 ['email']"
+  },
+  {
+    "t": 5.3,
+    "stage": "scan",
+    "msg": "  S02 app_log:app.jsonl:3 ['email']"
+  },
+  {
+    "t": 5.3,
+    "stage": "scan",
+    "msg": "  S03 backup:oscar-2026-12-04.zip!oscar.sqlite!address_useraddress:1 ['address', 'name', 'phone', 'postcode']"
+  },
+  {
+    "t": 5.3,
+    "stage": "scan",
+    "msg": "  S04 backup:oscar-2026-12-04.zip!oscar.sqlite!auth_user:2 ['email', 'name']"
+  },
+  {
+    "t": 5.3,
+    "stage": "scan",
+    "msg": "  S05 backup:oscar-2026-12-04.zip!oscar.sqlite!communication_email:1 ['email']"
+  },
+  {
+    "t": 5.3,
+    "stage": "scan",
+    "msg": "  S06 backup:oscar-2026-12-04.zip!oscar.sqlite!communication_email:2 ['address', 'email', 'name', 'postcode']"
+  },
+  {
+    "t": 5.3,
+    "stage": "scan",
+    "msg": "  S07 backup:oscar-2026-12-04.zip!oscar.sqlite!order_ordernote:1 ['address', 'email', 'name', 'phone']"
+  },
+  {
+    "t": 5.3,
+    "stage": "scan",
+    "msg": "  S08 backup:oscar-2026-12-04.zip!oscar.sqlite!order_shippingaddress:1 ['address', 'name', 'phone', 'postcode']"
+  },
+  {
+    "t": 5.3,
+    "stage": "scan",
+    "msg": "  S09 db:order_ordernote:1 ['address', 'email', 'name', 'phone']"
+  },
+  {
+    "t": 5.3,
+    "stage": "scan",
+    "msg": "  S10 db:order_shippingaddress:1 ['address', 'name', 'phone', 'postcode']"
+  },
+  {
+    "t": 5.3,
+    "stage": "scan",
+    "msg": "  S11 exports:orders-2026-12-03.csv:5 ['email', 'name']"
+  },
+  {
+    "t": 5.3,
+    "stage": "scan",
+    "msg": "  S12 inbound/warehouse_export.json:$.consignments[0].contact ['email']"
+  },
+  {
+    "t": 5.3,
+    "stage": "scan",
+    "msg": "  S13 inbound/warehouse_export.json:$.consignments[0].deliver_to ['address', 'postcode']"
+  },
+  {
+    "t": 5.3,
+    "stage": "scan",
+    "msg": "  S14 inbound/warehouse_export.json:$.consignments[0].tel ['phone']"
+  },
+  {
+    "t": 5.3,
+    "stage": "scan",
+    "msg": "  S15 outbox:20261206-013934-1945906065248.log ['email']"
+  },
+  {
+    "t": 5.3,
+    "stage": "scan",
+    "msg": "  S16 outbox:20261206-013935-1945911077840.log ['address', 'email', 'name', 'postcode']"
+  },
+  {
+    "t": 29.0,
+    "stage": "plan",
+    "msg": "planner [llm (numes:deepseek/deepseek-v4.1-flash:free)]: code fix for ['S01', 'S02', 'S09', 'S10']; erase copies only for ['S03', 'S04', 'S05', 'S06', 'S07', 'S08', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16']"
+  },
+  {
+    "t": 29.0,
+    "stage": "investigate",
+    "msg": "investigator [numes:deepseek/deepseek-v4.1-flash:free] tracing ['S01', 'S02', 'S09', 'S10'] to code (search arm: sie)"
+  },
+  {
+    "t": 40.0,
+    "stage": "investigate",
+    "msg": "  tool list_stores() ok=True"
+  },
+  {
+    "t": 42.1,
+    "stage": "investigate",
+    "msg": "  tool search_code(query='Sending email to log message') ok=True"
+  },
+  {
+    "t": 48.8,
+    "stage": "investigate",
+    "msg": "  tool read_file(end_line='80', path='src/oscar/apps/communication/utils.py', start_line='1') ok=True"
+  },
+  {
+    "t": 52.3,
+    "stage": "investigate",
+    "msg": "  tool search_code(query='OrderNote model order foreign key on_delete') ok=True"
+  },
+  {
+    "t": 63.4,
+    "stage": "investigate",
+    "msg": "  tool search_code(query='logger.info \"Sending email to\" recipient') ok=True"
+  },
+  {
+    "t": 65.5,
+    "stage": "investigate",
+    "msg": "  tool search_code(query='AbstractShippingAddress user foreign key SET_NULL search_tex') ok=True"
+  },
+  {
+    "t": 78.4,
+    "stage": "investigate",
+    "msg": "  tool read_file(end_line='185', path='src/oscar/apps/communication/utils.py', start_line='100') ok=True"
+  },
+  {
+    "t": 78.4,
+    "stage": "investigate",
+    "msg": "  tool read_file(end_line='540', path='src/oscar/apps/address/abstract_models.py', start_line='497') ok=True"
+  },
+  {
+    "t": 92.2,
+    "stage": "investigate",
+    "msg": "  tool read_file(end_line='90', path='src/oscar/apps/order/abstract_models.py', start_line='55') ok=True"
+  },
+  {
+    "t": 95.1,
+    "stage": "investigate",
+    "msg": "  tool search_code(query='delete user account customer view user.delete()') ok=True"
+  },
+  {
+    "t": 123.0,
+    "stage": "investigate",
+    "msg": "  tool read_file(end_line='440', path='src/oscar/apps/order/abstract_models.py', start_line='399') ok=True"
+  },
+  {
+    "t": 123.0,
+    "stage": "investigate",
+    "msg": "  tool read_file(end_line='380', path='src/oscar/apps/customer/views.py', start_line='355') ok=True"
+  },
+  {
+    "t": 139.4,
+    "stage": "investigate",
+    "msg": "  tool search_code(query='class ShippingAddress AbstractShippingAddress order models') ok=True"
+  },
+  {
+    "t": 159.5,
+    "stage": "investigate",
+    "msg": "  tool read_file(end_line='160', path='src/oscar/apps/communication/utils.py', start_line='100') ok=True"
+  },
+  {
+    "t": 193.0,
+    "stage": "investigate",
+    "msg": "  tool read_file(end_line='540', path='src/oscar/apps/address/abstract_models.py', start_line='505') ok=True"
+  },
+  {
+    "t": 193.0,
+    "stage": "investigate",
+    "msg": "  tool read_file(end_line='105', path='src/oscar/apps/order/abstract_models.py', start_line='40') ok=True"
+  },
+  {
+    "t": 222.0,
+    "stage": "investigate",
+    "msg": "  tool search_code(query='signal receiver user deleted anonymise order note user set n') ok=True"
+  },
+  {
+    "t": 238.2,
+    "stage": "investigate",
+    "msg": "  tool search_code(query='post_delete receiver user_deleted anonymise order data') ok=True"
+  },
+  {
+    "t": 244.6,
+    "stage": "investigate",
+    "msg": "  tool read_file(end_line='380', path='src/oscar/apps/customer/views.py', start_line='366') ok=True"
+  },
+  {
+    "t": 273.4,
+    "stage": "investigate",
+    "msg": "  tool read_file(end_line='437', path='src/oscar/apps/order/abstract_models.py', start_line='405') ok=True"
+  },
+  {
+    "t": 292.2,
+    "stage": "investigate",
+    "msg": "  tool read_file(end_line='140', path='src/oscar/apps/communication/utils.py', start_line='108') ok=True"
+  },
+  {
+    "t": 333.4,
+    "stage": "investigate",
+    "msg": "  tool cite_writer(explanation=\"The email dispatcher logs the recipient's email address in p\", line='133', path='src/oscar/apps/communication/utils.py', survivor_id='S01') ok=True"
+  },
+  {
+    "t": 333.5,
+    "stage": "investigate",
+    "msg": "  tool cite_writer(explanation='Same log statement: every send_email_messages call writes th', line='133', path='src/oscar/apps/communication/utils.py', survivor_id='S02') ok=True"
+  },
+  {
+    "t": 333.5,
+    "stage": "investigate",
+    "msg": "  tool cite_writer(explanation='OrderNote is tied to the order via a CASCADE FK and its user', line='409', path='src/oscar/apps/order/abstract_models.py', survivor_id='S09') ok=True"
+  },
+  {
+    "t": 333.5,
+    "stage": "investigate",
+    "msg": "  tool cite_writer(explanation=\"The order's shipping_address FK uses on_delete=SET_NULL and \", line='102', path='src/oscar/apps/order/abstract_models.py', survivor_id='S10') ok=True"
+  },
+  {
+    "t": 333.5,
+    "stage": "investigate",
+    "msg": "  cited S01 -> src/oscar/apps/communication/utils.py:133  `self.logger.info(\"Sending email to %s\", recipient_email)`"
+  },
+  {
+    "t": 333.5,
+    "stage": "investigate",
+    "msg": "  cited S02 -> src/oscar/apps/communication/utils.py:133  `self.logger.info(\"Sending email to %s\", recipient_email)`"
+  },
+  {
+    "t": 333.5,
+    "stage": "investigate",
+    "msg": "  cited S09 -> src/oscar/apps/order/abstract_models.py:409  `on_delete=models.CASCADE,`"
+  },
+  {
+    "t": 333.5,
+    "stage": "investigate",
+    "msg": "  cited S10 -> src/oscar/apps/order/abstract_models.py:102  `on_delete=models.SET_NULL,`"
+  },
+  {
+    "t": 333.5,
+    "stage": "repair",
+    "msg": "measuring Oscar's test modules on the branch head before any change (baseline)"
+  },
+  {
+    "t": 369.5,
+    "stage": "repair",
+    "msg": "baseline: 3 pre-existing failure(s) on SQLite: ['tests/integration/order/test_creator.py::TestConcurrentOrderPlacement::test_single_usage', 'tests/integration/order/test_creator.py::TestConcurrentOrderPlacement::test_voucher_single_usage', 'tests/integration/order/test_models.py::LineTests::test_shipping_status_after_two_full_line_events']"
+  },
+  {
+    "t": 369.5,
+    "stage": "repair",
+    "msg": "surgeon [numes:deepseek/deepseek-v4.1-flash:free] attempt 1: root cause src/oscar/apps/communication/utils.py for ['S01', 'S02']"
+  },
+  {
+    "t": 374.7,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='160', path='src/oscar/apps/communication/utils.py', start_line='90') ok=True"
+  },
+  {
+    "t": 374.7,
+    "stage": "repair",
+    "msg": "  tool read_file(path='tests/integration/communication/test_dispatcher.py') ok=True"
+  },
+  {
+    "t": 388.9,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='90', path='src/oscar/apps/communication/utils.py', start_line='1') ok=True"
+  },
+  {
+    "t": 392.4,
+    "stage": "repair",
+    "msg": "  tool search_code(k='5', query='mask email address redact helper') ok=True"
+  },
+  {
+    "t": 494.6,
+    "stage": "repair",
+    "msg": "  tool add_test(content='import logging\\n\\nfrom django.core import mail\\nfrom django.tes', path='tests/integration/erasure/test_communication_log.py') ok=True"
+  },
+  {
+    "t": 506.3,
+    "stage": "repair",
+    "msg": "  tool run_tests(paths=\"['tests/integration/erasure/test_communication_log.py']\") ok=True"
+  },
+  {
+    "t": 521.8,
+    "stage": "repair",
+    "msg": "  tool apply_patch(diff='--- a/tests/integration/erasure/test_communication_log.py\\n++', rationale='Fix the test setup: the project swaps the user model, so use') ok=True"
+  },
+  {
+    "t": 537.5,
+    "stage": "repair",
+    "msg": "  tool run_tests(paths=\"['tests/integration/erasure/test_communication_log.py']\") ok=True"
+  },
+  {
+    "t": 542.6,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='76', path='tests/integration/communication/test_dispatcher.py', start_line='1') ok=True"
+  },
+  {
+    "t": 546.7,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='140', path='src/oscar/apps/communication/utils.py', start_line='60') ok=True"
+  },
+  {
+    "t": 558.9,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='185', path='src/oscar/apps/communication/utils.py', start_line='140') ok=True"
+  },
+  {
+    "t": 559.0,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='60', path='src/oscar/apps/communication/utils.py', start_line='10') ok=True"
+  },
+  {
+    "t": 572.8,
+    "stage": "repair",
+    "msg": "  tool search_code(k='3', query='CommunicationEventType get_and_render email_subject_template') ok=True"
+  },
+  {
+    "t": 583.4,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='200', path='src/oscar/apps/communication/abstract_models.py', start_line='139') ok=True"
+  },
+  {
+    "t": 602.8,
+    "stage": "repair",
+    "msg": "  tool apply_patch(diff='--- a/tests/integration/erasure/test_communication_log.py\\n++', rationale='Give the communication event type real templates so the user') ok=True"
+  },
+  {
+    "t": 618.4,
+    "stage": "repair",
+    "msg": "  tool run_tests(paths=\"['tests/integration/erasure/test_communication_log.py']\") ok=True"
+  },
+  {
+    "t": 623.1,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='140', path='src/oscar/apps/communication/utils.py', start_line='118') ok=True"
+  },
+  {
+    "t": 639.8,
+    "stage": "repair",
+    "msg": "  tool search_code(k='5', query='\"Sending email to\" logger assertLogs') ok=True"
+  },
+  {
+    "t": 648.3,
+    "stage": "repair",
+    "msg": "  tool apply_patch(diff='--- a/src/oscar/apps/communication/utils.py\\n+++ b/src/oscar/', rationale=\"The dispatcher logged the recipient's email address in plain\") ok=True"
+  },
+  {
+    "t": 688.4,
+    "stage": "repair",
+    "msg": "  tool run_tests(paths=\"['tests/integration/erasure/test_communication_log.py', 'tes\") ok=True"
+  },
+  {
+    "t": 699.1,
+    "stage": "repair",
+    "msg": "  tool git_diff() ok=True"
+  },
+  {
+    "t": 724.0,
+    "stage": "verify",
+    "msg": "  regression tests/integration/erasure/test_communication_log.py: fails without patch=True, passes with patch=True"
+  },
+  {
+    "t": 795.8,
+    "stage": "verify",
+    "msg": "  Oscar suite ['tests/integration/communication', 'tests/functional/customer', 'tests/functional/checkout', 'tests/integration/order']: 2 failed, 323 passed, 1 skipped in 34.13s; new failures: none (same tests with the patch reversed fail too: 3)"
+  },
+  {
+    "t": 796.1,
+    "stage": "verify",
+    "msg": "repair verified and committed as fd2c485"
+  },
+  {
+    "t": 796.1,
+    "stage": "repair",
+    "msg": "surgeon [numes:deepseek/deepseek-v4.1-flash:free] attempt 1: root cause src/oscar/apps/order/abstract_models.py for ['S09', 'S10']"
+  },
+  {
+    "t": 808.1,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='130', path='src/oscar/apps/order/abstract_models.py', start_line='80') ok=True"
+  },
+  {
+    "t": 808.1,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='440', path='src/oscar/apps/order/abstract_models.py', start_line='380') ok=True"
+  },
+  {
+    "t": 823.4,
+    "stage": "repair",
+    "msg": "  tool search_code(k='4', query='class AbstractShippingAddress models.Model fields first_name') ok=True"
+  },
+  {
+    "t": 825.4,
+    "stage": "repair",
+    "msg": "  tool search_code(k='6', query='pre_delete signal receiver user delete anonymise') ok=True"
+  },
+  {
+    "t": 830.6,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='120', path='src/oscar/apps/address/abstract_models.py', start_line='15') ok=True"
+  },
+  {
+    "t": 830.6,
+    "stage": "repair",
+    "msg": "  tool read_file(path='src/oscar/apps/order/apps.py') ok=True"
+  },
+  {
+    "t": 843.4,
+    "stage": "repair",
+    "msg": "  tool search_code(k='3', query='search_text = models.CharField notes = models.TextField phon') ok=True"
+  },
+  {
+    "t": 843.4,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='60', path='tests/integration/order/test_models.py', start_line='1') ok=True"
+  },
+  {
+    "t": 849.8,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='540', path='src/oscar/apps/address/abstract_models.py', start_line='440') ok=True"
+  },
+  {
+    "t": 849.8,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='440', path='src/oscar/apps/order/abstract_models.py', start_line='395') ok=True"
+  },
+  {
+    "t": 867.3,
+    "stage": "repair",
+    "msg": "  tool search_code(k='4', query='def create_order(basket, shipping_address, user, order_numbe') ok=True"
+  },
+  {
+    "t": 876.4,
+    "stage": "repair",
+    "msg": "  tool search_code(k='5', query='class OrderNoteFactory class ShippingAddressFactory class Or') ok=True"
+  },
+  {
+    "t": 884.7,
+    "stage": "repair",
+    "msg": "  tool search_code(k='6', query='OrderNoteFactory ShippingAddressFactory BillingAddressFactor') ok=True"
+  },
+  {
+    "t": 887.8,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='120', path='src/oscar/test/factories/order.py', start_line='1') ok=True"
+  },
+  {
+    "t": 1006.5,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='60', path='src/oscar/core/application.py', start_line='1') ok=True"
+  },
+  {
+    "t": 1006.5,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='144', path='src/oscar/test/factories/order.py', start_line='120') ok=True"
+  },
+  {
+    "t": 1052.3,
+    "stage": "repair",
+    "msg": "  tool search_code(k='3', query='guest_email = models.EmailField in AbstractOrder') ok=True"
+  },
+  {
+    "t": 1052.3,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='440', path='src/oscar/apps/order/abstract_models.py', start_line='399') ok=True"
+  },
+  {
+    "t": 1065.1,
+    "stage": "repair",
+    "msg": "  tool search_code(k='3', query='def create_order(user=None, basket=None, shipping_address=No') ok=True"
+  },
+  {
+    "t": 1075.0,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='80', path='src/oscar/test/factories/__init__.py', start_line='1') ok=True"
+  },
+  {
+    "t": 1078.5,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='200', path='src/oscar/test/factories/__init__.py', start_line='120') ok=True"
+  },
+  {
+    "t": 1094.1,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='120', path='src/oscar/apps/address/abstract_models.py', start_line='24') ok=True"
+  },
+  {
+    "t": 1097.1,
+    "stage": "repair",
+    "msg": "  tool search_code(k='4', query='order app receivers.py post_delete OrderLine consume stock') ok=True"
+  },
+  {
+    "t": 1104.5,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='400', path='src/oscar/apps/address/abstract_models.py', start_line='300') ok=True"
+  },
+  {
+    "t": 1114.2,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='300', path='src/oscar/apps/address/abstract_models.py', start_line='240') ok=True"
+  },
+  {
+    "t": 1114.2,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='540', path='src/oscar/apps/address/abstract_models.py', start_line='497') ok=True"
+  },
+  {
+    "t": 1193.9,
+    "stage": "repair",
+    "msg": "  tool add_test(content='from django.test import TestCase\\n\\nfrom oscar.core.loading im', path='tests/integration/erasure/test_order_pii.py') ok=True"
+  },
+  {
+    "t": 1214.6,
+    "stage": "repair",
+    "msg": "  tool run_tests(paths=\"['tests/integration/erasure/test_order_pii.py']\") ok=True"
+  },
+  {
+    "t": 1230.8,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='440', path='src/oscar/apps/order/abstract_models.py', start_line='405') ok=True"
+  },
+  {
+    "t": 1239.7,
+    "stage": "verify",
+    "msg": "verifier: no source patch; reverting"
+  },
+  {
+    "t": 1239.9,
+    "stage": "repair",
+    "msg": "surgeon [numes:deepseek/deepseek-v4.1-flash:free] attempt 2: root cause src/oscar/apps/order/abstract_models.py for ['S09', 'S10']"
+  },
+  {
+    "t": 1245.5,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='130', path='src/oscar/apps/order/abstract_models.py', start_line='80') ok=True"
+  },
+  {
+    "t": 1245.5,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='440', path='src/oscar/apps/order/abstract_models.py', start_line='380') ok=True"
+  },
+  {
+    "t": 1253.2,
+    "stage": "repair",
+    "msg": "  tool search_code(k='4', query='class AbstractShippingAddress fields first_name last_name li') ok=True"
+  },
+  {
+    "t": 1257.1,
+    "stage": "repair",
+    "msg": "  tool search_code(k='8', query='erasure anonymise user delete signal pre_delete') ok=True"
+  },
+  {
+    "t": 1268.6,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='120', path='src/oscar/apps/address/abstract_models.py', start_line='1') ok=True"
+  },
+  {
+    "t": 1268.6,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='560', path='src/oscar/apps/address/abstract_models.py', start_line='440') ok=True"
+  },
+  {
+    "t": 1275.0,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='440', path='src/oscar/apps/address/abstract_models.py', start_line='200') ok=True"
+  },
+  {
+    "t": 1280.5,
+    "stage": "repair",
+    "msg": "  tool read_file(path='src/oscar/apps/order/apps.py') ok=True"
+  },
+  {
+    "t": 1280.5,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='80', path='src/oscar/apps/order/abstract_models.py', start_line='1') ok=True"
+  },
+  {
+    "t": 1305.4,
+    "stage": "repair",
+    "msg": "  tool search_code(k='6', query='def create_order user basket shipping_address order_number s') ok=True"
+  },
+  {
+    "t": 1307.1,
+    "stage": "repair",
+    "msg": "  tool search_code(k='6', query='class OrderNote note_type message user order') ok=True"
+  },
+  {
+    "t": 1313.1,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='40', path='tests/integration/order/test_models.py', start_line='1') ok=True"
+  },
+  {
+    "t": 1316.9,
+    "stage": "repair",
+    "msg": "  tool search_code(k='4', query='def create_order in oscar/test/factories/order.py') ok=True"
+  },
+  {
+    "t": 1322.0,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='120', path='src/oscar/test/factories/order.py', start_line='1') ok=True"
+  },
+  {
+    "t": 1330.3,
+    "stage": "repair",
+    "msg": "  tool search_code(k='3', query='def create_order(user=None, basket=None, shipping_address=No') ok=True"
+  },
+  {
+    "t": 1422.7,
+    "stage": "repair",
+    "msg": "  tool apply_patch(diff='--- a/src/oscar/apps/order/apps.py\\n+++ b/src/oscar/apps/orde', rationale=\"Anonymise the personal fields of a user's orders (shipping/b\") ok=True"
+  },
+  {
+    "t": 1439.6,
+    "stage": "repair",
+    "msg": "  tool search_code(k='3', query='def create_order(') ok=True"
+  },
+  {
+    "t": 1445.1,
+    "stage": "repair",
+    "msg": "  tool read_file(end_line='144', path='src/oscar/test/factories/order.py', start_line='100') ok=True"
+  },
+  {
+    "t": 1484.1,
+    "stage": "repair",
+    "msg": "  tool add_test(content='# pylint: disable=attribute-defined-outside-init\\n\\nfrom decim', path='tests/integration/erasure/test_order_personal_data.py') ok=True"
+  },
+  {
+    "t": 1497.2,
+    "stage": "repair",
+    "msg": "  tool run_tests(paths=\"['tests/integration/erasure/test_order_personal_data.py']\") ok=True"
+  },
+  {
+    "t": 1515.2,
+    "stage": "repair",
+    "msg": "  tool apply_patch(diff='--- a/src/oscar/apps/order/apps.py\\n+++ b/src/oscar/apps/orde', rationale='Temporary: disable the receiver to confirm the new regressio') ok=True"
+  },
+  {
+    "t": 1529.4,
+    "stage": "repair",
+    "msg": "  tool run_tests(paths=\"['tests/integration/erasure/test_order_personal_data.py']\") ok=True"
+  },
+  {
+    "t": 1536.4,
+    "stage": "repair",
+    "msg": "  tool apply_patch(diff='--- a/src/oscar/apps/order/apps.py\\n+++ b/src/oscar/apps/orde', rationale='Restore the pre_delete receiver connection after confirming ') ok=True"
+  },
+  {
+    "t": 1577.3,
+    "stage": "repair",
+    "msg": "  tool run_tests(paths=\"['tests/integration/erasure/test_order_personal_data.py', 't\") ok=True"
+  },
+  {
+    "t": 1602.4,
+    "stage": "verify",
+    "msg": "  regression tests/integration/erasure/test_order_personal_data.py: fails without patch=True, passes with patch=True"
+  },
+  {
+    "t": 1673.9,
+    "stage": "verify",
+    "msg": "  Oscar suite ['tests/integration/communication', 'tests/functional/customer', 'tests/functional/checkout', 'tests/integration/order']: 3 failed, 328 passed, 1 skipped in 34.13s; new failures: none (same tests with the patch reversed fail too: 3)"
+  },
+  {
+    "t": 1674.2,
+    "stage": "verify",
+    "msg": "repair verified and committed as 8d4b339"
+  },
+  {
+    "t": 1674.2,
+    "stage": "verify",
+    "msg": "restarting the shop on the patched code for a canary replay (['app_log', 'db'])"
+  },
+  {
+    "t": 1680.2,
+    "stage": "verify",
+    "msg": "canary replay: new customer signs up, orders, is deleted -> leftovers in {'app_log': 0, 'db': 0} -> PASS"
+  },
+  {
+    "t": 1681.0,
+    "stage": "remediate",
+    "msg": "erasing 19 existing copies (immutable backups left to retention: 1 store)"
+  },
+  {
+    "t": 1681.6,
+    "stage": "verify",
+    "msg": "after repair: db=0, app_log=0, exports=0, outbox=0, cache=0, backup=22, offsite_backup=-1, inbound/warehouse_export.json=0"
+  },
+  {
+    "t": 1681.6,
+    "stage": "verify",
+    "msg": "4 control customers: all untouched"
+  }
+]

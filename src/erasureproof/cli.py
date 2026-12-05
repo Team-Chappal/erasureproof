@@ -115,6 +115,21 @@ def ablation(
     )
 
 
+@app.command("investigator-ablation")
+def investigator_ablation_cmd(ablation_dir: Path, trials: int = typer.Option(3)) -> None:
+    """Re-run only the investigator comparison (N interleaved trials per arm) into an existing ablation folder."""
+    from erasureproof.evaluation.ablation import investigator_ablation
+
+    cfg = get_config()
+    for arm in ("baseline", "sie"):
+        for old in (ablation_dir / arm).glob("investigator-*"):
+            old.unlink()
+    res = investigator_ablation(cfg, ablation_dir, log=_log, trials=trials)
+    compare = json.loads((ablation_dir / "compare.json").read_text(encoding="utf-8"))
+    compare["investigator"] = res
+    (ablation_dir / "compare.json").write_text(json.dumps(compare, indent=2, default=str), encoding="utf-8")
+
+
 @app.command()
 def publish(demo_dir: Path, ablation_dir: Path = typer.Option(None)) -> None:
     """Assemble verified-run/ from a demo run (+ ablation) and write README numbers from score.py."""

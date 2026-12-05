@@ -1,0 +1,222 @@
+[
+  {
+    "t": 0.0,
+    "stage": "intake",
+    "msg": "ticket received (175 chars); screening with the input guard"
+  },
+  {
+    "t": 0.0,
+    "stage": "resolve",
+    "msg": "operator confirmed the account out of band -> resolved"
+  },
+  {
+    "t": 0.0,
+    "stage": "resolve",
+    "msg": "resolved: confidence 1.00 (operator confirmation)"
+  },
+  {
+    "t": 0.0,
+    "stage": "trace",
+    "msg": "account [3] traced: {'emails': 1, 'phones': 1, 'names': 1, 'addresses': 1}, orders 1, holds []"
+  },
+  {
+    "t": 1.4,
+    "stage": "inventory",
+    "msg": "subject found in: db=20, app_log=2, exports=2, outbox=4, backup=20, offsite_backup=-1; fingerprinted 3 other customers as controls"
+  },
+  {
+    "t": 2.2,
+    "stage": "delete",
+    "msg": "Oscar's deletion ran: 7 rows removed by the cascade"
+  },
+  {
+    "t": 2.5,
+    "stage": "scan",
+    "msg": "survivors after the app's own deletion: 11 records in ['app_log', 'exports', 'outbox', 'backup']"
+  },
+  {
+    "t": 2.5,
+    "stage": "scan",
+    "msg": "  S01 app_log:app.jsonl:14 ['email', 'name']"
+  },
+  {
+    "t": 2.5,
+    "stage": "scan",
+    "msg": "  S02 app_log:app.jsonl:22 ['email', 'name']"
+  },
+  {
+    "t": 2.5,
+    "stage": "scan",
+    "msg": "  S03 backup:oscar-2026-12-04.zip!oscar.sqlite!address_useraddress:2 ['address', 'name', 'phone', 'postcode']"
+  },
+  {
+    "t": 2.5,
+    "stage": "scan",
+    "msg": "  S04 backup:oscar-2026-12-04.zip!oscar.sqlite!auth_user:3 ['email', 'name']"
+  },
+  {
+    "t": 2.5,
+    "stage": "scan",
+    "msg": "  S05 backup:oscar-2026-12-04.zip!oscar.sqlite!communication_email:3 ['email']"
+  },
+  {
+    "t": 2.5,
+    "stage": "scan",
+    "msg": "  S06 backup:oscar-2026-12-04.zip!oscar.sqlite!communication_email:4 ['address', 'email', 'name', 'postcode']"
+  },
+  {
+    "t": 2.5,
+    "stage": "scan",
+    "msg": "  S07 backup:oscar-2026-12-04.zip!oscar.sqlite!order_ordernote:2 ['name']"
+  },
+  {
+    "t": 2.5,
+    "stage": "scan",
+    "msg": "  S08 backup:oscar-2026-12-04.zip!oscar.sqlite!order_shippingaddress:2 ['address', 'name', 'phone', 'postcode']"
+  },
+  {
+    "t": 2.5,
+    "stage": "scan",
+    "msg": "  S09 exports:orders-2026-12-03.csv:4 ['email', 'name']"
+  },
+  {
+    "t": 2.5,
+    "stage": "scan",
+    "msg": "  S10 outbox:20261206-013935-1945911959024.log ['email']"
+  },
+  {
+    "t": 2.5,
+    "stage": "scan",
+    "msg": "  S11 outbox:20261206-013936-1945911233424.log ['address', 'email', 'name', 'postcode']"
+  },
+  {
+    "t": 32.6,
+    "stage": "plan",
+    "msg": "planner [llm (numes:deepseek/deepseek-v4.1-flash:free)]: code fix for ['S01', 'S02']; erase copies only for ['S03', 'S04', 'S05', 'S06', 'S07', 'S08', 'S09', 'S10', 'S11']"
+  },
+  {
+    "t": 32.6,
+    "stage": "investigate",
+    "msg": "investigator [numes:deepseek/deepseek-v4.1-flash:free] tracing ['S01', 'S02'] to code (search arm: sie)"
+  },
+  {
+    "t": 35.8,
+    "stage": "investigate",
+    "msg": "  tool list_stores() ok=True"
+  },
+  {
+    "t": 38.9,
+    "stage": "investigate",
+    "msg": "  tool search_code(k='8', query='log sending email to customer email address') ok=True"
+  },
+  {
+    "t": 44.0,
+    "stage": "investigate",
+    "msg": "  tool read_file(end_line='160', path='src/oscar/apps/communication/utils.py', start_line='100') ok=True"
+  },
+  {
+    "t": 50.2,
+    "stage": "investigate",
+    "msg": "  tool search_code(k='6', query='logger.info(\"Sending email to %s\", email)') ok=True"
+  },
+  {
+    "t": 61.3,
+    "stage": "investigate",
+    "msg": "  tool search_code(k='6', query='\"Sending email to\" logger info user email address') ok=True"
+  },
+  {
+    "t": 67.1,
+    "stage": "investigate",
+    "msg": "  tool read_file(end_line='100', path='src/oscar/apps/communication/utils.py', start_line='1') ok=True"
+  },
+  {
+    "t": 75.4,
+    "stage": "investigate",
+    "msg": "  tool search_code(k='8', query='Sending email to recipient_email logger') ok=True"
+  },
+  {
+    "t": 91.8,
+    "stage": "investigate",
+    "msg": "  tool search_code(k='8', query='\"Sending email to\"') ok=True"
+  },
+  {
+    "t": 106.1,
+    "stage": "investigate",
+    "msg": "  tool search_code(k='8', query='Sending email') ok=True"
+  },
+  {
+    "t": 109.7,
+    "stage": "investigate",
+    "msg": "  tool read_file(end_line='185', path='src/oscar/apps/communication/utils.py', start_line='100') ok=True"
+  },
+  {
+    "t": 116.3,
+    "stage": "investigate",
+    "msg": "  tool search_code(k='8', query='logger.info(\"Sending email to %s\", alert.email) product aler') ok=True"
+  },
+  {
+    "t": 120.8,
+    "stage": "investigate",
+    "msg": "  tool read_file(end_line='135', path='src/oscar/apps/customer/alerts/utils.py', start_line='60') ok=True"
+  },
+  {
+    "t": 127.4,
+    "stage": "investigate",
+    "msg": "  tool search_code(k='8', query='log message \"Sending email to\" recipient address before send') ok=True"
+  },
+  {
+    "t": 135.3,
+    "stage": "investigate",
+    "msg": "  tool search_code(k='8', query='Sending email to %s user.email logger info customer dispatch') ok=True"
+  },
+  {
+    "t": 161.4,
+    "stage": "investigate",
+    "msg": "  tool cite_writer(explanation=\"send_user_email_messages passes the customer's raw user.emai\", line='94', path='src/oscar/apps/communication/utils.py', survivor_id='S01') ok=True"
+  },
+  {
+    "t": 161.4,
+    "stage": "investigate",
+    "msg": "  tool cite_writer(explanation=\"The same call hands the customer's user.email to the email d\", line='94', path='src/oscar/apps/communication/utils.py', survivor_id='S02') ok=True"
+  },
+  {
+    "t": 161.4,
+    "stage": "investigate",
+    "msg": "  cited S01 -> src/oscar/apps/communication/utils.py:94  ``"
+  },
+  {
+    "t": 161.4,
+    "stage": "investigate",
+    "msg": "  cited S02 -> src/oscar/apps/communication/utils.py:94  ``"
+  },
+  {
+    "t": 161.4,
+    "stage": "repair",
+    "msg": "measuring Oscar's test modules on the branch head before any change (baseline)"
+  },
+  {
+    "t": 197.5,
+    "stage": "repair",
+    "msg": "baseline: 3 pre-existing failure(s) on SQLite: ['tests/integration/order/test_creator.py::TestConcurrentOrderPlacement::test_single_usage', 'tests/integration/order/test_creator.py::TestConcurrentOrderPlacement::test_voucher_single_usage', 'tests/integration/order/test_models.py::LineTests::test_shipping_status_after_two_full_line_events']"
+  },
+  {
+    "t": 197.5,
+    "stage": "repair",
+    "msg": "['S01', 'S02']: writer src/oscar/apps/communication/utils.py was already fixed earlier in this run; only the existing copies need erasing"
+  },
+  {
+    "t": 197.9,
+    "stage": "remediate",
+    "msg": "erasing 8 existing copies (immutable backups left to retention: 1 store)"
+  },
+  {
+    "t": 198.3,
+    "stage": "verify",
+    "msg": "after repair: db=0, app_log=0, exports=0, outbox=0, cache=0, backup=20, offsite_backup=-1, inbound/warehouse_export.json=0"
+  },
+  {
+    "t": 198.3,
+    "stage": "verify",
+    "msg": "3 control customers: all untouched"
+  }
+]

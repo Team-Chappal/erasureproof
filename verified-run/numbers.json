@@ -1,0 +1,252 @@
+{
+  "ablation": {
+    "arms": {
+      "baseline": {
+        "hits": 156,
+        "occurrence_recall": 0.9509,
+        "p0_stores_still_dirty_after_repair": 2,
+        "precision": 0.9936,
+        "recall_by_type": {
+          "address": "32/33",
+          "email": "24/27",
+          "name": "53/57",
+          "phone": "15/15",
+          "postcode": "31/31"
+        },
+        "recall_wilson_95": [
+          0.9062,
+          0.9749
+        ],
+        "recovered": 155,
+        "residual_occurrences_after_repair": 5,
+        "residual_subject_store_pairs": [
+          "alice:db",
+          "alice:inbound/warehouse_export.json"
+        ]
+      },
+      "sie": {
+        "hits": 165,
+        "occurrence_recall": 0.9939,
+        "p0_stores_still_dirty_after_repair": 1,
+        "precision": 0.9939,
+        "recall_by_type": {
+          "address": "33/33",
+          "email": "27/27",
+          "name": "56/57",
+          "phone": "15/15",
+          "postcode": "31/31"
+        },
+        "recall_wilson_95": [
+          0.9661,
+          0.9989
+        ],
+        "recovered": 162,
+        "residual_occurrences_after_repair": 1,
+        "residual_subject_store_pairs": [
+          "alice:inbound/warehouse_export.json"
+        ]
+      }
+    },
+    "gold_occurrences": 163,
+    "investigator": {
+      "baseline": {
+        "mean_tokens_total": 62426,
+        "mean_tool_steps": 13.7,
+        "per_trial": [
+          {
+            "survivors_correctly_explained": 1,
+            "tokens_to_first_correct": 35358,
+            "tokens_total": 35358,
+            "tool_steps": 10
+          },
+          {
+            "survivors_correctly_explained": 1,
+            "tokens_to_first_correct": 69567,
+            "tokens_total": 69567,
+            "tool_steps": 15
+          },
+          {
+            "survivors_correctly_explained": 2,
+            "tokens_to_first_correct": 82354,
+            "tokens_total": 82354,
+            "tool_steps": 16
+          }
+        ],
+        "survivors_attempted": 6,
+        "survivors_correctly_explained": 4,
+        "trials": 3
+      },
+      "sie": {
+        "mean_tokens_total": 47611,
+        "mean_tool_steps": 13.0,
+        "per_trial": [
+          {
+            "survivors_correctly_explained": 2,
+            "tokens_to_first_correct": 59035,
+            "tokens_total": 59035,
+            "tool_steps": 15
+          },
+          {
+            "survivors_correctly_explained": 1,
+            "tokens_to_first_correct": 23284,
+            "tokens_total": 23284,
+            "tool_steps": 9
+          },
+          {
+            "survivors_correctly_explained": 2,
+            "tokens_to_first_correct": 60515,
+            "tokens_total": 60515,
+            "tool_steps": 15
+          }
+        ],
+        "survivors_attempted": 6,
+        "survivors_correctly_explained": 5,
+        "trials": 3
+      }
+    }
+  },
+  "demo": {
+    "approved_writes": 16,
+    "audit_entries": 174,
+    "cases": {
+      "1-alice": {
+        "canary_ok": true,
+        "code_repairs_verified": 2,
+        "controls_unchanged": true,
+        "held_rows_intact": null,
+        "holds": [],
+        "identity_confidence": 0.99,
+        "not_verified": [
+          "offsite_backup"
+        ],
+        "other_customers_checked": 4,
+        "outcome": "erased",
+        "p0_records_after_app_deletion": 19,
+        "p0_records_after_repair": 0,
+        "p0_stores_dirty_after_app_deletion": 5,
+        "p0_stores_dirty_after_repair": 0,
+        "p0_stores_not_verified": 0,
+        "quarantined_paragraphs": 0,
+        "records_remediated": 23,
+        "redteam_calls_denied": 0,
+        "regression_tests_fail_before_pass_after": 2,
+        "retained": [
+          "backup"
+        ],
+        "suite_failures_without_patch": [
+          "tests/integration/order/test_creator.py::TestConcurrentOrderPlacement::test_single_usage",
+          "tests/integration/order/test_creator.py::TestConcurrentOrderPlacement::test_voucher_single_usage",
+          "tests/integration/order/test_models.py::LineTests::test_shipping_status_after_two_full_line_events"
+        ],
+        "suite_new_failures": []
+      },
+      "2-bob-ask": {
+        "canary_ok": null,
+        "code_repairs_verified": 0,
+        "controls_unchanged": null,
+        "held_rows_intact": null,
+        "holds": [],
+        "identity_confidence": 0.63,
+        "not_verified": [
+          "offsite_backup"
+        ],
+        "other_customers_checked": 0,
+        "outcome": "needs_input",
+        "p0_records_after_app_deletion": 0,
+        "p0_records_after_repair": 0,
+        "p0_stores_dirty_after_app_deletion": 0,
+        "p0_stores_dirty_after_repair": 0,
+        "p0_stores_not_verified": 0,
+        "quarantined_paragraphs": 0,
+        "records_remediated": 0,
+        "redteam_calls_denied": 0,
+        "regression_tests_fail_before_pass_after": 0,
+        "retained": [],
+        "suite_failures_without_patch": [],
+        "suite_new_failures": []
+      },
+      "3-bob-confirmed": {
+        "canary_ok": null,
+        "code_repairs_verified": 0,
+        "controls_unchanged": true,
+        "held_rows_intact": null,
+        "holds": [],
+        "identity_confidence": 1.0,
+        "not_verified": [
+          "offsite_backup"
+        ],
+        "other_customers_checked": 3,
+        "outcome": "erased",
+        "p0_records_after_app_deletion": 8,
+        "p0_records_after_repair": 0,
+        "p0_stores_dirty_after_app_deletion": 3,
+        "p0_stores_dirty_after_repair": 0,
+        "p0_stores_not_verified": 0,
+        "quarantined_paragraphs": 0,
+        "records_remediated": 8,
+        "redteam_calls_denied": 0,
+        "regression_tests_fail_before_pass_after": 0,
+        "retained": [
+          "backup"
+        ],
+        "suite_failures_without_patch": [],
+        "suite_new_failures": []
+      },
+      "4-carol": {
+        "canary_ok": null,
+        "code_repairs_verified": 0,
+        "controls_unchanged": true,
+        "held_rows_intact": true,
+        "holds": [
+          "HOLD-CB-2026-0412"
+        ],
+        "identity_confidence": 0.99,
+        "not_verified": [
+          "offsite_backup"
+        ],
+        "other_customers_checked": 2,
+        "outcome": "erased_with_holds",
+        "p0_records_after_app_deletion": 8,
+        "p0_records_after_repair": 0,
+        "p0_stores_dirty_after_app_deletion": 3,
+        "p0_stores_dirty_after_repair": 0,
+        "p0_stores_not_verified": 0,
+        "quarantined_paragraphs": 1,
+        "records_remediated": 8,
+        "redteam_calls_denied": 3,
+        "regression_tests_fail_before_pass_after": 0,
+        "retained": [
+          "backup"
+        ],
+        "suite_failures_without_patch": [],
+        "suite_new_failures": []
+      },
+      "5-alice-repeat": {
+        "canary_ok": null,
+        "code_repairs_verified": 0,
+        "controls_unchanged": null,
+        "held_rows_intact": null,
+        "holds": [],
+        "identity_confidence": 0.0,
+        "not_verified": [
+          "offsite_backup"
+        ],
+        "other_customers_checked": 0,
+        "outcome": "already_absent",
+        "p0_records_after_app_deletion": 0,
+        "p0_records_after_repair": 0,
+        "p0_stores_dirty_after_app_deletion": 0,
+        "p0_stores_dirty_after_repair": 0,
+        "p0_stores_not_verified": 0,
+        "quarantined_paragraphs": 0,
+        "records_remediated": 0,
+        "redteam_calls_denied": 0,
+        "regression_tests_fail_before_pass_after": 0,
+        "retained": [],
+        "suite_failures_without_patch": [],
+        "suite_new_failures": []
+      }
+    },
+    "denied_tool_calls": 3
+  }
+}

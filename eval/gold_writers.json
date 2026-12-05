@@ -14,7 +14,8 @@
   {
     "survivor_store": "db",
     "path": "src/oscar/apps/order/abstract_models.py",
-    "lines": [47, 58],
-    "why": "Order.user is on_delete=SET_NULL, so the order and its addresses outlive the account"
+    "lines": [53, 60],
+    "why": "Order.user is on_delete=SET_NULL (lines 53-60), so the order and its addresses outlive the account",
+    "correction": "first frozen as lines 47-58, which pointed at the basket foreign key by mistake; corrected to the Order.user field after the first ablation, and every arm is re-scored with the corrected range"
   }
 ]
