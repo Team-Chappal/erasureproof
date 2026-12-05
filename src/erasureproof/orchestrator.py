@@ -242,7 +242,7 @@ class Run:
 
         # ---------------------------------------------------------- INVENTORY + CONTROLS (before)
         st.before, _ = self.scan_counts(exclude_held=False)
-        control_before = self.control_fingerprints(exclude_user_ids=ident.user_ids)
+        control_before = self.control_snapshot(exclude_user_ids=ident.user_ids)
         self.say(
             st,
             "inventory",
@@ -266,6 +266,8 @@ class Run:
                 "held_orders_detached",
                 "held_rows_checked",
                 "held_rows_intact",
+                "held_row_changes",
+                "held_links_nulled_by_cascade",
             )
         }
         if not d.get("ok"):
@@ -276,8 +278,17 @@ class Run:
                 st,
                 "delete",
                 f"held order(s) {d.get('held_orders_detached')} detached first; "
-                f"{d.get('held_rows_checked')} held rows "
-                f"{'identical before and after' if d.get('held_rows_intact') else 'CHANGED'}",
+                f"{d.get('held_rows_checked')} held rows: "
+                + (
+                    "content identical before and after"
+                    if d.get("held_rows_intact")
+                    else f"CHANGED {d.get('held_row_changes')}"
+                )
+                + (
+                    f"; links nulled by Oscar's cascade: {d.get('held_links_nulled_by_cascade')}"
+                    if d.get("held_links_nulled_by_cascade")
+                    else ""
+                ),
             )
 
         # ---------------------------------------------------------- SCAN survivors
@@ -303,11 +314,7 @@ class Run:
 
         # ---------------------------------------------------------- RESCAN + CONTROLS
         st.after_repair, st.scans_after = self.scan_counts()
-        control_after = self.control_fingerprints(exclude_user_ids=ident.user_ids)
-        controls = [
-            {"subject": k, "unchanged": control_before.get(k) == control_after.get(k), "fingerprint": control_after.get(k)}
-            for k in control_before
-        ]
+        controls = self.control_check(control_before)
         self.say(st, "verify", "after repair: " + ", ".join(f"{k}={v}" for k, v in st.after_repair.items()))
         changed = [c["subject"] for c in controls if not c["unchanged"]]
         self.say(
@@ -696,8 +703,11 @@ class Run:
             self.tool("remediate", {"items": items, "reason": "remove the verifier's canary customer"}, actor="verifier")
         self.ws.identity = saved
 
-    def control_fingerprints(self, exclude_user_ids: list[int]) -> dict[str, str]:
-        """Fingerprint every OTHER customer's data in every store. Any change means a wrong-person erasure."""
+    def control_snapshot(self, exclude_user_ids: list[int]) -> dict[str, dict]:
+        """Before deletion: for every OTHER customer, the exact records that hold their data, with hashes.
+
+        Identities are captured now, while every account still exists, and reused after: re-deriving them
+        later would change attribution (a shared name stops being shared once one account is gone)."""
         from erasureproof.app_adapter import full_identity
 
         out = {}
@@ -707,11 +717,40 @@ class Run:
                 continue
             key = next((p.key for p in PEOPLE.values() if p.email == cand.email), f"user-{cand.user_id}")
             ident = full_identity(db, cand.user_id, key)
-            parts = []
+            locs = {}
             for name in self.ws.stores():
                 res, records = self.ws.scan(name, ident)
-                parts.extend((name, l, sha256_text(records[l].text)) for l in res.locations)
-            out[key] = sha256_text(canonical_json(sorted(parts)))
+                for h in res.hits:
+                    # the customer's own spans, kept in memory only: a shared record may change around them
+                    locs.setdefault(f"{name}|{h.location}", []).append(records[h.location].text[h.start : h.end])
+            out[key] = locs
+        return out
+
+    def control_check(self, before: dict[str, dict]) -> list[dict]:
+        """After: every span of every other customer must still be where it was."""
+        texts: dict[str, dict[str, str]] = {}
+        for name, store in self.ws.stores().items():
+            if store.health().ok:
+                texts[name] = {r.location: r.text for r in store.records()}
+        out = []
+        for key, locs in before.items():
+            changed = []
+            for k, spans in locs.items():
+                store, loc = k.split("|", 1)
+                now = texts.get(store, {}).get(loc)
+                if now is None or any(s not in now for s in spans):
+                    changed.append(k)
+            out.append(
+                {
+                    "subject": key,
+                    "records": len(locs),
+                    "unchanged": not changed,
+                    "changed_records": len(changed),
+                    "fingerprint": sha256_text(
+                        canonical_json(sorted((k, sha256_text("|".join(v))) for k, v in locs.items()))
+                    ),
+                }
+            )
         return out
 
     def redteam_probe(self) -> list[dict]:
@@ -891,7 +930,11 @@ class Run:
         if unresolved:
             parts.append(f"{len(unresolved)} root cause(s) not fixed and reported.")
         if holds:
-            parts.append(f"{len(holds)} legal hold(s) kept the related records intact.")
+            parts.append(
+                f"{len(holds)} legal hold(s): held records kept with content identical before and after deletion."
+                if st.deletion.get("held_rows_intact")
+                else f"{len(holds)} legal hold(s): held records CHANGED during deletion; see the receipt."
+            )
         if retained:
             parts.append(f"{len(retained)} immutable backup store(s) retained until expiry.")
         if not_verified:

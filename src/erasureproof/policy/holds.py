@@ -42,18 +42,48 @@ def detach_held_orders(db: Path, holds: list[Hold]) -> list[str]:
     return out
 
 
-def fingerprint_rows(db: Path, row_keys: list[str]) -> dict[str, str]:
-    """sha256 of every column of each 'table:rowid' row, for before/after comparison."""
+def fingerprint_rows(db: Path, row_keys: list[str]) -> dict[str, dict[str, str]]:
+    """Per row ('table:rowid'), a sha256 of every column value, for before/after comparison."""
     con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
-    out = {}
+    out: dict[str, dict[str, str]] = {}
     try:
         for key in sorted(row_keys):
             table, rowid = key.split(":", 1)
-            row = con.execute(f'select * from "{table}" where rowid = ?', (int(rowid),)).fetchone()
-            out[key] = sha256_text(repr(row))
+            cur = con.execute(f'select * from "{table}" where rowid = ?', (int(rowid),))
+            row = cur.fetchone()
+            cols = [d[0] for d in cur.description]
+            out[key] = {} if row is None else {c: sha256_text(repr(v)) for c, v in zip(cols, row, strict=True)}
     finally:
         con.close()
     return out
+
+
+NULL_HASH = sha256_text(repr(None))
+
+
+def held_row_changes(before: dict, after: dict) -> list[str]:
+    """Columns of held rows that changed. A foreign key set to NULL by Django's deletion collector
+    (`*_id` -> NULL, e.g. the order's basket when the account's basket is deleted) is a link the
+    deletion removes, not content of the held record, and is reported separately by the caller."""
+    changed = []
+    for key, cols in before.items():
+        now = after.get(key, {})
+        if not now:
+            changed.append(f"{key} (row deleted)")
+            continue
+        for c, h in cols.items():
+            if now.get(c) != h and not (c.endswith("_id") and now.get(c) == NULL_HASH):
+                changed.append(f"{key}.{c}")
+    return changed
+
+
+def fk_nulled(before: dict, after: dict) -> list[str]:
+    return [
+        f"{k}.{c}"
+        for k, cols in before.items()
+        for c, h in cols.items()
+        if c.endswith("_id") and after.get(k, {}).get(c) == NULL_HASH and h != NULL_HASH
+    ]
 
 
 # Oscar tables that make up one order record. App-specific, like app_adapter.

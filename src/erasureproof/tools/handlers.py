@@ -427,7 +427,7 @@ def execute_deletion(ws: Workspace, a: NoArgs, actor: str) -> dict:
     SET_NULL writes anyway), so no deletion code can reach them. Every held row is fingerprinted
     before and after; a difference is reported, never hidden.
     """
-    from erasureproof.policy.holds import detach_held_orders, fingerprint_rows
+    from erasureproof.policy.holds import detach_held_orders, fingerprint_rows, fk_nulled, held_row_changes
     from erasureproof.world.target import run_django_script
 
     if ws.identity is None or not ws.identity.user_ids:
@@ -449,9 +449,12 @@ def execute_deletion(ws: Workspace, a: NoArgs, actor: str) -> dict:
         raise ToolError("deletion failed: " + r.stderr[-800:])
     out = json.loads(r.stdout.strip().splitlines()[-1])
     after = fingerprint_rows(db, list(ws.held_rows))
+    changes = held_row_changes(before, after)
     out["held_orders_detached"] = detached
     out["held_rows_checked"] = len(before)
-    out["held_rows_intact"] = before == after
+    out["held_rows_intact"] = not changes
+    out["held_row_changes"] = changes
+    out["held_links_nulled_by_cascade"] = fk_nulled(before, after)
     return {**out, "_approval": _approval_record(appr)}
 
 
