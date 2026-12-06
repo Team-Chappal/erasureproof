@@ -131,12 +131,72 @@ def investigator_ablation_cmd(ablation_dir: Path, trials: int = typer.Option(3))
 
 
 @app.command()
-def publish(demo_dir: Path, ablation_dir: Path = typer.Option(None)) -> None:
-    """Assemble verified-run/ from a demo run (+ ablation) and write README numbers from score.py."""
+def challenge(
+    first: str = typer.Option(..., help="first name of a made-up customer"),
+    last: str = typer.Option(..., help="last name"),
+    email: str = typer.Option(..., help="their email (use a .test or example domain)"),
+    phone: str = typer.Option(
+        "020 7946 0999", help="a valid UK number; Ofcom's 020 7946 0xxx range is reserved for fiction"
+    ),
+    street: str = typer.Option("1 Judge Lane"),
+    city: str = typer.Option("London"),
+    postcode: str = typer.Option("EC1A 1BB"),
+    note: str = typer.Option(None, help="free text a staff member writes on their order; mention them any way you like"),
+    ticket: str = typer.Option(None, help="the deletion request, as free text"),
+    yes: bool = typer.Option(False, "--yes"),
+) -> None:
+    """Bring your own customer: create them on the live (patched) shop, then let the agent erase them."""
+    from erasureproof.orchestrator import Run
+    from erasureproof.world.challenge import add_challenger, use_agent_branch
+    from erasureproof.world.people import Person
+
+    cfg = get_config()
+    head = use_agent_branch(cfg)
+    console.print(f"[dim]shop runs the agent's branch at {head}[/dim]")
+    person = Person(
+        key="challenge",
+        first_name=first,
+        last_name=last,
+        email=email,
+        phone=phone,
+        line1=street,
+        city=city,
+        postcode=postcode,
+        staff_note=note,
+    )
+    text = ticket or f"From: {first} {last} <{email}>\nSubject: delete my data\n\nPlease erase everything you hold about me."
+    add_challenger(cfg, person, text, log=lambda m: console.print(f"[dim]{m}[/dim]"))
+    run = Run(cfg, _run_dir("challenge"), arm="sie", approval="auto" if yes else "interactive", log=_log)
+    try:
+        r = run.run_case("challenge", label="challenge")
+    finally:
+        run.shop.stop()
+    from erasureproof.proof.bundle import write_run_manifest
+
+    write_run_manifest(run)
+    console.print_json(json.dumps({"outcome": r.outcome, **r.headline}))
+    console.print(f"receipt: {run.run_dir / 'cases' / 'challenge' / 'receipt.json'}")
+
+
+@app.command()
+def walkthrough() -> None:
+    """Write docs/walkthrough.md, a readable account of the published run, generated from verified-run/."""
+    from erasureproof.proof.walkthrough import write
+
+    cfg = get_config()
+    p = write(cfg.path("verified-run"), cfg.path("docs/walkthrough.md"))
+    console.print(f"wrote {p}")
+
+
+@app.command()
+def publish(demo_dir: Path, ablation_dir: Path = typer.Option(None), challenge_dir: Path = typer.Option(None)) -> None:
+    """Assemble verified-run/ from a demo run (+ ablation, + challenge) and write README numbers from score.py."""
     from erasureproof.proof.publish import publish as do_publish
 
     cfg = get_config()
-    numbers = do_publish(cfg, demo_dir, ablation_dir, cfg.path("verified-run"), cfg.path("README.md"))
+    numbers = do_publish(
+        cfg, demo_dir, ablation_dir, cfg.path("verified-run"), cfg.path("README.md"), challenge_dir=challenge_dir
+    )
     console.print_json(json.dumps(numbers))
 
 

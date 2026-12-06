@@ -17,15 +17,31 @@ ARM_FILES = ("residual.jsonl",)
 ARM_GLOBS = ("hits-*.jsonl", "investigator-transcript-*.json", "investigator-ledger-*.jsonl")
 
 
-def publish(cfg: Config, demo_dir: Path, ablation_dir: Path | None, bundle: Path, readme: Path | None) -> dict:
+RUN_DIRS = ("demo", "challenge")
+
+
+def _copy_run(src: Path, dst: Path) -> None:
+    for p in src.rglob("*"):
+        if p.is_file() and "private" not in p.relative_to(src).parts:
+            out = dst / p.relative_to(src)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(p, out)
+
+
+def publish(
+    cfg: Config,
+    demo_dir: Path,
+    ablation_dir: Path | None,
+    bundle: Path,
+    readme: Path | None,
+    challenge_dir: Path | None = None,
+) -> dict:
     if bundle.exists():
         shutil.rmtree(bundle)
     (bundle / "demo").mkdir(parents=True)
-    for p in demo_dir.rglob("*"):
-        if p.is_file() and "private" not in p.relative_to(demo_dir).parts:
-            dst = bundle / "demo" / p.relative_to(demo_dir)
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(p, dst)
+    _copy_run(demo_dir, bundle / "demo")
+    if challenge_dir:
+        _copy_run(challenge_dir, bundle / "challenge")
     if ablation_dir:
         (bundle / "ablation").mkdir()
         for f in ABLATION_FILES:

@@ -1,0 +1,67 @@
+[
+  {
+    "t": 0.0,
+    "stage": "intake",
+    "msg": "ticket received (112 chars); screening with the input guard"
+  },
+  {
+    "t": 33.6,
+    "stage": "resolve",
+    "msg": "resolved: confidence 0.99 (ticket email equals account email)"
+  },
+  {
+    "t": 33.6,
+    "stage": "trace",
+    "msg": "account [7] traced: {'emails': 1, 'phones': 1, 'names': 1, 'addresses': 1}, orders 1, holds []"
+  },
+  {
+    "t": 43.0,
+    "stage": "inventory",
+    "msg": "subject found in: db=20, exports=2, outbox=4, offsite_backup=-1; fingerprinted 2 other customers as controls"
+  },
+  {
+    "t": 43.8,
+    "stage": "delete",
+    "msg": "Oscar's deletion ran: 7 rows removed by the cascade"
+  },
+  {
+    "t": 44.9,
+    "stage": "scan",
+    "msg": "survivors after the app's own deletion: 3 records in ['exports', 'outbox']"
+  },
+  {
+    "t": 44.9,
+    "stage": "scan",
+    "msg": "  S01 exports:orders-2026-12-06-challenge.csv:1 ['email', 'name']"
+  },
+  {
+    "t": 44.9,
+    "stage": "scan",
+    "msg": "  S02 outbox:20261206-114954-2074039660432.log ['email']"
+  },
+  {
+    "t": 44.9,
+    "stage": "scan",
+    "msg": "  S03 outbox:20261206-114955-2074041765520.log ['address', 'email', 'name', 'postcode']"
+  },
+  {
+    "t": 60.9,
+    "stage": "plan",
+    "msg": "planner [llm (numes:deepseek/deepseek-v4.1-flash:free)]: code fix for none; erase copies only for ['S01', 'S02', 'S03']"
+  },
+  {
+    "t": 62.1,
+    "stage": "remediate",
+    "msg": "erasing 6 existing copies (immutable backups left to retention: 0 store)"
+  },
+  {
+    "t": 63.1,
+    "stage": "verify",
+    "msg": "after repair: db=0, app_log=0, exports=0, outbox=0, cache=0, backup=0, offsite_backup=-1, inbound/warehouse_export.json=0"
+  },
+  {
+    "t": 63.1,
+    "stage": "verify",
+    "msg": "2 control customers: all untouched"
+  }
+]

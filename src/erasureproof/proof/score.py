@@ -74,15 +74,22 @@ def score_ablation(ab: Path, gold_writers: list[dict]) -> dict:
                     path, line = s["args"].get("path"), int(s["args"].get("line", 0))
                     sid = s["args"].get("survivor_id")
                     if any(
-                        path == g["path"] and g["lines"][0] <= line <= g["lines"][1]
+                        path == g["path"]
+                        and g["lines"][0] <= line <= g["lines"][1]
                         and g.get("survivor_store") == stores_of.get(sid)
                         for g in gold_writers
                     ):
                         correct.add(sid)
                         if first is None:
                             first = s["tokens_so_far"]
-            runs.append({"survivors_correctly_explained": len(correct), "tokens_total": tr["tokens"],
-                         "tokens_to_first_correct": first, "tool_steps": len(tr["steps"])})
+            runs.append(
+                {
+                    "survivors_correctly_explained": len(correct),
+                    "tokens_total": tr["tokens"],
+                    "tokens_to_first_correct": first,
+                    "tool_steps": len(tr["steps"]),
+                }
+            )
         n = len(runs)
         inv[arm] = {
             "trials": n,
@@ -145,6 +152,8 @@ def score_demo(demo: Path) -> dict:
 def score_bundle(bundle: Path) -> dict:
     gold_writers = json.loads((bundle / "gold_writers.json").read_text(encoding="utf-8"))
     out = {"demo": score_demo(bundle / "demo")}
+    if (bundle / "challenge" / "audit.jsonl").exists():
+        out["challenge"] = score_demo(bundle / "challenge")
     if (bundle / "ablation" / "gold.jsonl").exists():
         out["ablation"] = score_ablation(bundle / "ablation", gold_writers)
     return out

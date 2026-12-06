@@ -1,0 +1,30 @@
+name: verify
+
+# Every push re-checks the published evidence on a clean Linux machine:
+# lint, the unit and MCP contract tests, and the offline `verify` of verified-run/.
+# No API keys are used: verify recomputes everything from the saved artifacts.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Lint
+        run: python -m ruff check src tests
+      - name: Unit and contract tests
+        run: python -m pytest tests -q -W ignore
+      - name: Verify the published run offline
+        run: python -m erasureproof verify
+      - name: Tampering is detected
+        run: "! python -m erasureproof verify --tamper-demo"

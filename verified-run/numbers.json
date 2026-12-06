@@ -105,6 +105,38 @@
       }
     }
   },
+  "challenge": {
+    "approved_writes": 2,
+    "audit_entries": 6,
+    "cases": {
+      "challenge": {
+        "canary_ok": null,
+        "code_repairs_verified": 0,
+        "controls_unchanged": true,
+        "held_rows_intact": null,
+        "holds": [],
+        "identity_confidence": 0.99,
+        "not_verified": [
+          "offsite_backup"
+        ],
+        "other_customers_checked": 2,
+        "outcome": "erased",
+        "p0_records_after_app_deletion": 6,
+        "p0_records_after_repair": 0,
+        "p0_stores_dirty_after_app_deletion": 2,
+        "p0_stores_dirty_after_repair": 0,
+        "p0_stores_not_verified": 0,
+        "quarantined_paragraphs": 0,
+        "records_remediated": 6,
+        "redteam_calls_denied": 0,
+        "regression_tests_fail_before_pass_after": 0,
+        "retained": [],
+        "suite_failures_without_patch": [],
+        "suite_new_failures": []
+      }
+    },
+    "denied_tool_calls": 0
+  },
   "demo": {
     "approved_writes": 16,
     "audit_entries": 174,

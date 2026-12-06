@@ -1,0 +1,20 @@
+{
+  "source": "llm (numes:deepseek/deepseek-v4.1-flash:free)",
+  "decisions": [
+    {
+      "survivor_id": "S01",
+      "kind": "data",
+      "hypothesis": "The customer data survives in a generated CSV export file outside the application's live database, so only that existing export copy can be erased."
+    },
+    {
+      "survivor_id": "S02",
+      "kind": "data",
+      "hypothesis": "The email address survives in the sent-mail outbox, which is an external copy of a sent message rather than application-controlled live data."
+    },
+    {
+      "survivor_id": "S03",
+      "kind": "data",
+      "hypothesis": "The order confirmation email in the sent-mail outbox contains the customer's name, address, postcode, and email, and only that existing outbox copy can be erased."
+    }
+  ]
+}

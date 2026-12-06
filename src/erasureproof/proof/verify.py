@@ -41,6 +41,31 @@ def fmt(v, key: str = "") -> str:
     return str(v)
 
 
+def _check_receipts(run: Path) -> tuple[bool, list[str], int, bool, list[str]]:
+    audit = [json.loads(l) for l in (run / "audit.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    rc_events = {e.get("label"): e.get("receipt_sha256") for e in audit if e.get("event") == "receipt"}
+    chain_index = {e["hash"]: i for i, e in enumerate(audit)}
+    receipt_pos = {e.get("label"): i for i, e in enumerate(audit) if e.get("event") == "receipt"}
+    rc_ok, rc_msgs, diff_ok, diff_msgs = True, [], True, []
+    for r in sorted((run / "cases").glob("*/receipt.json")):
+        text = r.read_bytes().decode("utf-8")
+        rc = DeletionReceipt.model_validate_json(text)
+        if rc_events.get(rc.label) != sha256_text(text):
+            rc_ok = False
+            rc_msgs.append(f"{rc.label}: receipt hash not in audit log")
+        head = rc.hashes.get("audit_head")
+        if head not in chain_index or chain_index[head] >= receipt_pos.get(rc.label, -1):
+            rc_ok = False
+            rc_msgs.append(f"{rc.label}: the audit head the receipt cites is not the entry before its anchor")
+        for rep in rc.code_repairs:
+            if rep.status == "verified" and not any(
+                sha256_bytes(d.read_bytes()) == rep.diff_sha256 for d in r.parent.glob("repair-*.diff")
+            ):
+                diff_ok = False
+                diff_msgs.append(f"{rc.label}: no diff file matches {rep.diff_sha256[:20]}")
+    return rc_ok, rc_msgs, len(rc_events), diff_ok, diff_msgs
+
+
 def verify_bundle(bundle: Path, readme: Path | None = None) -> list[tuple[str, bool, str]]:
     results: list[tuple[str, bool, str]] = []
     man_p = bundle / "bundle-manifest.json"
@@ -66,8 +91,10 @@ def verify_bundle(bundle: Path, readme: Path | None = None) -> list[tuple[str, b
         )
     )
 
-    ok, msg = verify_chain(bundle / "demo" / "audit.jsonl")
-    results.append(("audit log hash chain intact", ok, msg))
+    runs = [d for d in ("demo", "challenge") if (bundle / d / "audit.jsonl").exists()]
+    for d in runs:
+        ok, msg = verify_chain(bundle / d / "audit.jsonl")
+        results.append((f"{d}: audit log hash chain intact", ok, msg))
     if readme and readme.exists():
         # The README is outside the bundle: it pins the manifest hash and the audit head, so a bundle
         # rewritten as a whole (new files, new manifest, truncated log) no longer matches what was published.
@@ -89,33 +116,10 @@ def verify_bundle(bundle: Path, readme: Path | None = None) -> list[tuple[str, b
             )
         )
 
-    audit = [json.loads(l) for l in (bundle / "demo" / "audit.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
-    rc_events = {e.get("label"): e.get("receipt_sha256") for e in audit if e.get("event") == "receipt"}
-    chain_index = {e["hash"]: i for i, e in enumerate(audit)}
-    receipt_pos = {e.get("label"): i for i, e in enumerate(audit) if e.get("event") == "receipt"}
-    rc_ok, rc_msgs = True, []
-    diff_ok, diff_msgs = True, []
-    for r in sorted((bundle / "demo" / "cases").glob("*/receipt.json")):
-        text = r.read_bytes().decode("utf-8")
-        rc = DeletionReceipt.model_validate_json(text)
-        if rc_events.get(rc.label) != sha256_text(text):
-            rc_ok = False
-            rc_msgs.append(f"{rc.label}: receipt hash not in audit log")
-        head = rc.hashes.get("audit_head")
-        if head not in chain_index or chain_index[head] >= receipt_pos.get(rc.label, -1):
-            rc_ok = False
-            rc_msgs.append(f"{rc.label}: the audit head the receipt cites is not the entry before its anchor")
-        for rep in rc.code_repairs:
-            if rep.status != "verified":
-                continue
-            diffs = list(r.parent.glob("repair-*.diff"))
-            if not any(sha256_bytes(d.read_bytes()) == rep.diff_sha256 for d in diffs):
-                diff_ok = False
-                diff_msgs.append(f"{rc.label}: no diff file matches {rep.diff_sha256[:20]}")
-    results.append(
-        ("receipts valid and anchored in the audit log", rc_ok, "; ".join(rc_msgs) or f"{len(rc_events)} receipts")
-    )
-    results.append(("repair diffs match receipt hashes", diff_ok, "; ".join(diff_msgs) or "ok"))
+    for d in runs:
+        rc_ok, rc_msgs, n, diff_ok, diff_msgs = _check_receipts(bundle / d)
+        results.append((f"{d}: receipts valid and anchored in the audit log", rc_ok, "; ".join(rc_msgs) or f"{n} receipts"))
+        results.append((f"{d}: repair diffs match receipt hashes", diff_ok, "; ".join(diff_msgs) or "ok"))
 
     numbers = score_bundle(bundle)
     published = json.loads((bundle / "numbers.json").read_text(encoding="utf-8"))

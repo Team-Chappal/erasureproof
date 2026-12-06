@@ -22,6 +22,11 @@
     "ablation/sie/investigator-transcript-2.json": "sha256:be7344a8bde7822982bc3d24fc6e4545e09205e8df7f44376d4c3412ddf5aa8b",
     "ablation/sie/investigator-transcript-3.json": "sha256:0ec39d8843819a03be6d4ddc09f531d07c889548273fad9c9572b35728ca2fba",
     "ablation/sie/residual.jsonl": "sha256:b11e24cdfbc788e06f46c1b4687ec7441987f882068efb2e12dfba4ae92f2600",
+    "challenge/audit.jsonl": "sha256:e912a171c33b7838f4f7a5fdc0db458085cdb6fef7e120d8a9984d8cd16691d8",
+    "challenge/cases/challenge/plan.json": "sha256:a7562f1d0de88cb7f4d8fac8dfe1c6f82ba116ff6eb01680280a972623c74a92",
+    "challenge/cases/challenge/receipt.json": "sha256:fbcba16195a3f1978c11c35dc2afd8ab214117e5915f8038f9d20f80d79e428c",
+    "challenge/cases/challenge/timeline.json": "sha256:d082ab3ebf1945b43e3111dce4e7181408d28e0bdafaa5572f15fb3ae587fbee",
+    "challenge/ledger.jsonl": "sha256:fec350b154738041088c01373f6f016b880062cb2209fe5d07f42b892190e52b",
     "demo/audit.jsonl": "sha256:cc1f70a3f8dffa8876500ffebc666905e093afd8007f85955d3996c638b3a49d",
     "demo/cases/1-alice/plan.json": "sha256:69c81e1d32a4ecc0b34297a9099fdf4811d9fb10c3dfd8fd0ac2e24d730c6179",
     "demo/cases/1-alice/receipt.json": "sha256:07f5e5e6088bd15a2b33960923ba076f67be369c8b2aeaded67335ac069c0d9a",
@@ -47,7 +52,7 @@
     "demo/ledger.jsonl": "sha256:a740ea07bf6ab7797f40317d77c8aff8844e51bcb61099b631f24cbec88d4f08",
     "demo/manifest.json": "sha256:3a69bc1adb8ac3eb7b498a980aed7cab1b7e962eedb63a8859e4565f661e6540",
     "gold_writers.json": "sha256:33095e2fe3ed1f0bc1f2d5d02ccaa96f30905f4f08c0d9e9f69035184c5d54eb",
-    "numbers.json": "sha256:da26b0f3288ace1ed48f28a2857bcf5fbf53c5c289486ea8d9567fb5a53ca59d",
+    "numbers.json": "sha256:1f4bed043ce66bfdb3eddafe820b893ee1893475f61d96a1424acc5e5b93a999",
     "patches/0001-fix-erasure-src-oscar-apps-communication-utils.py-ke.patch": "sha256:99622a6d1b568de9dad9638eb23ef993e881191c70c4ccc00c0a5f943871a3ce",
     "patches/0002-fix-erasure-src-oscar-apps-order-abstract_models.py-.patch": "sha256:2f0516efadca62d0be6e7d93efdca3d4bdfd56f22182f87a7d642c9925919a1c"
   }

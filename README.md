@@ -23,10 +23,22 @@ On the published run, Alice survived Oscar's own deletion in <!--ep:demo.cases.1
 
 Superlinked has permission to republish this project as an example.
 
+## A 60-second tour for judges
+
+1. The pull request the agent opened on a 61k-line codebase: [piyushdotcomm/django-oscar#1](https://github.com/piyushdotcomm/django-oscar/pull/1).
+2. What it did, step by step, generated from the run's own logs: [`docs/walkthrough.md`](docs/walkthrough.md).
+3. One receipt: [`verified-run/demo/cases/1-alice/receipt.json`](verified-run/demo/cases/1-alice/receipt.json).
+4. Don't trust any of it: `pip install -e . && python -m erasureproof verify` recomputes every number here offline, with no API keys. CI runs the same check on every push ([`.github/workflows/verify.yml`](.github/workflows/verify.yml)).
+5. Try to fool it: `python -m erasureproof challenge --first <name> --last <name> --email <you@example.test> --note "<mention them any way you like>"` creates *your* made-up customer on the live shop, then erases them.
+
+## Who this is for
+
+Any team that stores personal data and has to honour deletion requests under GDPR in Europe, India's DPDP Act or California's CCPA. Every app with user accounts has this bug class: the delete button removes the account row, while logs, exports, sent mail, caches and backups keep the person. ErasureProof checks the stores the app actually writes to, fixes the code that keeps the data, and leaves evidence an auditor can recompute. The loop and the guardrails are generic; [`docs/adapting.md`](docs/adapting.md) lists exactly what is Oscar-specific. The same tools are an MCP server, so any coding agent (Kiro, Claude Code, Cursor) can run erasure checks inside its own repository.
+
 ---
 
 Numbers in this file are written by `python -m erasureproof publish` from `verified-run/numbers.json`, never by hand. The published bundle is pinned here, so a rewritten bundle fails `verify`:
-bundle-manifest sha256: `sha256:f612664f68eec9afb7b403480691ac088a0a338456f6d231dcf6aed5c71e9e50`
+bundle-manifest sha256: `sha256:079668876fc1362211774250d5e0efa753385ae91fb599adda66730f2c1e3ca9`
 audit head: `sha256:8d2d7fc27daec240fee1a57b3233d00d3806e8a128ee931d108f8299a5ec5da5`
 
 ## Results
@@ -43,10 +55,12 @@ Every record below was written by Oscar itself, over HTTP: customers sign up and
 
 Every case reports the off-site backup as **not verified** (no credentials) and the immutable nightly backup as **retained until its expiry date**. Sending Alice's ticket a second time is a no-op (`already_absent`).
 
+**Bring your own customer.** On the patched shop, a made-up customer we never wrote code for ("Priya Raman", with a staff note spelling her email as `priya dot raman at example dot test`) was created over HTTP, then erased. She survived Oscar's deletion in <!--ep:challenge.cases.challenge.p0_stores_dirty_after_app_deletion-->2<!--/ep--> P0 stores, only the copies outside the application (sent mail and a fresh CSV download). The database and log stayed clean, because of the agent's fixes. After the agent: <!--ep:challenge.cases.challenge.p0_stores_dirty_after_repair-->0<!--/ep-->. This is the second deletion after a repair, and the reason the fixes matter.
+
 ### The two defects it found and fixed in Oscar
 
 1. **`communication/utils.py:133`** writes every recipient's email address to the application log at INFO (`"Sending email to %s"`). The fix logs the message subject instead.
-2. **`order/abstract_models.py:59`**: `Order.user` is `on_delete=SET_NULL`, so deleting an account keeps the order with the customer's name, street, postcode, phone, delivery notes and staff notes attached. The fix is a `pre_delete` receiver that anonymises those fields. The order and its totals stay, because they are financial records.
+2. **Account deletion leaves the customer on their orders.** Oscar's orders are linked to the account with `on_delete=SET_NULL`. Deleting an account therefore keeps every order with the customer's name, street, postcode, phone, delivery instructions and staff notes still attached. The investigator cited the order's shipping-address and note relations (`order/abstract_models.py:102` and `:409`). The fix is a `pre_delete` receiver that anonymises those fields. The order and its totals stay, because they are financial records.
 
 Both patches and their regression tests are in [`verified-run/patches/`](verified-run/patches/) and in the agent's pull request, [piyushdotcomm/django-oscar#1](https://github.com/piyushdotcomm/django-oscar/pull/1), opened on a fork, never on upstream. The LLM surgeon wrote them through tools, test first. The verifier, which is code, accepted each one only after these checks passed:
 
@@ -153,6 +167,10 @@ The new part is the closed loop: **runtime survivor → code line → test-first
 | `verified-run/` | the published evidence: receipts, timelines, audit log, ledger, transcripts, patches, ablation, `numbers.json` |
 | `tests/` | unit and contract tests: policy, audit chain, detection, stores, tools, MCP |
 | `docs/architecture.md` | how it works |
+| `docs/walkthrough.md` | the published run, step by step, generated from its logs |
+| `docs/adapting.md` | what to change to point it at another app |
+| `docs/demo-script.md` | the 3-minute demo, beat by beat |
+| `docs/reviews/` | the independent code review and what was fixed |
 | `docs/problem-statement.md`, `docs/hackathon-context.md` | the brief |
 | `docs/design/` | the pre-build design set, and [what changed and why](docs/design/BUILT-VS-DESIGN.md) |
 
