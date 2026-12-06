@@ -41,3 +41,6 @@ Thumbs.db
 
 # Local key for published PII hashes
 .hash-key
+
+# pytest temp folders (TMP points inside the workspace)
+pytest-of-*/
