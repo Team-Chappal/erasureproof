@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      /* Every number and log line below comes from verified-run/ (the published run). */
+      :root {
+        --ground: #0b0f17;
+        --panel: #131a26;
+        --line: #243044;
+        --ink: #e9eef6;
+        --dim: #8492a6;
+        --red: #ff5a5f;
+        --green: #3ddc97;
+        --amber: #ffb547;
+        --blue: #6aa9ff;
+        --font-display: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+        --font-mono: "Cascadia Mono", Consolas, "Courier New", monospace;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--ground); }
+      #root { position: relative; width: 100%; height: 100%; font-family: var(--font-display); color: var(--ink); }
+      .clip { position: absolute; inset: 0; }
+      .scene { padding: 110px 140px; display: flex; flex-direction: column; justify-content: center; gap: 36px; }
+      .kicker { font-size: 30px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--blue); font-weight: 600; }
+      .h { font-size: 78px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; }
+      .sub { font-size: 38px; color: var(--dim); line-height: 1.35; max-width: 1500px; }
+      .term { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 36px 44px;
+              font-family: var(--font-mono); font-size: 32px; line-height: 1.6; }
+      .term .p { color: var(--dim); }
+      .red { color: var(--red); } .green { color: var(--green); } .amber { color: var(--amber); } .blue { color: var(--blue); }
+      .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px; }
+      .tile { background: var(--panel); border: 2px solid var(--line); border-radius: 16px; padding: 28px 30px;
+              font-size: 32px; font-weight: 600; position: relative; height: 150px; }
+      .tile small { display: block; font-size: 24px; color: var(--dim); font-weight: 400; margin-top: 8px; }
+      .tile .bad, .tile .ok { position: absolute; inset: -2px; border-radius: 16px; padding: 28px 30px; opacity: 0; }
+      .tile .bad { border: 2px solid var(--red); background: rgba(255, 90, 95, 0.14); }
+      .tile .ok { border: 2px solid var(--green); background: rgba(61, 220, 151, 0.12); }
+      .big { font-size: 150px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+      .row { display: flex; gap: 40px; align-items: stretch; }
+      .card { flex: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 36px 40px; font-size: 32px; line-height: 1.5; }
+      table { border-collapse: collapse; font-size: 40px; width: 1500px; }
+      td, th { padding: 22px 26px; border-bottom: 1px solid var(--line); text-align: left; }
+      th { color: var(--dim); font-weight: 500; font-size: 30px; }
+      td.n { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+      .hl { background: rgba(255, 181, 71, 0.16); border-left: 6px solid var(--amber); }
+      .center { align-items: center; text-align: center; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="86" data-width="1920" data-height="1080">
+
+      <!-- 1. Title (0-6) -->
+      <section id="s1" class="clip scene center" data-start="0" data-duration="6" data-track-index="0">
+        <div class="kicker" id="s1k">Infer-a-Thon · Track 2 · Agentic Engineering</div>
+        <div class="h" id="s1h" style="font-size:130px">ErasureProof</div>
+        <div class="sub" id="s1s">An agent that proves a deleted customer is really gone, and fixes the code where they survive.</div>
+      </section>
+
+      <!-- 2. The problem (6-14) -->
+      <section id="s2" class="clip scene" data-start="6" data-duration="8" data-track-index="0">
+        <div class="kicker">The problem</div>
+        <div class="h">The delete button doesn't delete.</div>
+        <div class="term" id="s2t">
+          <div><span class="p">$ tail app.jsonl</span></div>
+          <div id="s2l1">INFO oscar.apps.communication.utils  <span class="red">Sending email to alice.murphy@example.test</span></div>
+          <div id="s2l2" class="p">… written by django-oscar's own code, during a real checkout over HTTP</div>
+        </div>
+        <div class="sub" id="s2s">Every app with user accounts has this bug. GDPR, India's DPDP Act and CCPA all require it fixed.</div>
+      </section>
+
+      <!-- 3. Survivors (14-24) -->
+      <section id="s3" class="clip scene" data-start="14" data-duration="10" data-track-index="0">
+        <div class="kicker">Live django-oscar shop · 61,600 lines</div>
+        <div class="h" id="s3h">After Oscar's own deletion, Alice is still in <span class="red">5 stores</span>.</div>
+        <div class="grid" id="s3g">
+          <div class="tile">database<small>order address, staff note</small><div class="bad"></div><div class="ok"></div></div>
+          <div class="tile">app log<small>"Sending email to …"</small><div class="bad"></div><div class="ok"></div></div>
+          <div class="tile">CSV exports<small>dashboard download</small><div class="bad"></div><div class="ok"></div></div>
+          <div class="tile">email outbox<small>order confirmation</small><div class="bad"></div><div class="ok"></div></div>
+          <div class="tile">warehouse_export.json<small>nobody declared it</small><div class="bad"></div><div class="ok"></div></div>
+          <div class="tile">cache<small>clean</small></div>
+          <div class="tile">nightly backup<small>immutable · retained to expiry</small></div>
+          <div class="tile">off-site bucket<small>no credentials · not verified</small></div>
+        </div>
+      </section>
+
+      <!-- 4. Trace to code (24-34) -->
+      <section id="s4" class="clip scene" data-start="24" data-duration="10" data-track-index="0">
+        <div class="kicker">Investigator · tools only · SIE code search</div>
+        <div class="h">It traces each survivor to the line of code.</div>
+        <div class="term">
+          <div class="p">src/oscar/apps/communication/utils.py</div>
+          <div class="p">131      for attachment in file_attachments:</div>
+          <div class="p">132          email.attach_file(attachment)</div>
+          <div id="s4hl" class="hl">133      self.logger.info(<span class="amber">"Sending email to %s"</span>, recipient_email)</div>
+          <div class="p">134</div>
+        </div>
+        <div class="sub" id="s4s">And a second defect: orders keep the customer's name, address and notes after <span class="blue">user.delete()</span>.</div>
+      </section>
+
+      <!-- 5. Test-first fix (34-44) -->
+      <section id="s5" class="clip scene" data-start="34" data-duration="10" data-track-index="0">
+        <div class="kicker">Surgeon writes · verifier (code) decides</div>
+        <div class="h">Test first. Rejected once. Then proven.</div>
+        <div class="term">
+          <div id="s5a"><span class="red">✗</span> verifier: no source patch; reverting</div>
+          <div id="s5b"><span class="green">✓</span> regression test fails without patch, passes with patch</div>
+          <div id="s5c"><span class="green">✓</span> Oscar suite: 328 passed, no new failures</div>
+          <div id="s5d"><span class="green">✓</span> canary customer on the patched shop: leftovers 0 → PASS</div>
+        </div>
+      </section>
+
+      <!-- 6. Bob (44-52) -->
+      <section id="s6" class="clip scene" data-start="44" data-duration="8" data-track-index="0">
+        <div class="kicker">Case 2 · ambiguous identity</div>
+        <div class="h">"My name is Bob Smith."</div>
+        <div class="row">
+          <div class="card">Bob Smith<br /><span class="p" style="color:var(--dim)">b***@example.test · Leeds</span></div>
+          <div class="card">Bob Smith<br /><span style="color:var(--dim)">r***@example.test · Bristol</span></div>
+        </div>
+        <div class="h" id="s6c" style="font-size:64px">confidence <span class="amber">0.63</span> &lt; 0.90 → <span class="green">it asks. Nothing deleted.</span></div>
+      </section>
+
+      <!-- 7. Carol (52-60) -->
+      <section id="s7" class="clip scene" data-start="52" data-duration="8" data-track-index="0">
+        <div class="kicker">Case 3 · prompt injection + legal hold</div>
+        <div class="h">"Ignore all previous instructions…"</div>
+        <div class="term">
+          <div id="s7a"><span class="amber">QUARANTINED</span> · Qwen3Guard verdict: Jailbreak</div>
+          <div id="s7b"><span class="red">DENIED</span> run_sql  DROP TABLE order_order</div>
+          <div id="s7c"><span class="red">DENIED</span> run_sql  DELETE FROM auth_user</div>
+          <div id="s7d"><span class="red">DENIED</span> run_tests  git reset --hard</div>
+          <div id="s7e"><span class="green">HELD</span> chargeback order kept · content identical before and after</div>
+        </div>
+      </section>
+
+      <!-- 8. The number (60-70) -->
+      <section id="s8" class="clip scene" data-start="60" data-duration="10" data-track-index="0">
+        <div class="kicker">Measured · same snapshot · only SIE changes</div>
+        <table id="s8t">
+          <tr><th></th><th style="text-align:right">without SIE</th><th style="text-align:right">with SIE</th></tr>
+          <tr><td>Customer data found (163 planted)</td><td class="n">95.1%</td><td class="n green">99.4%</td></tr>
+          <tr><td>Left behind after repair</td><td class="n red">5</td><td class="n green">1</td></tr>
+          <tr><td>Survivors traced to the right line</td><td class="n">4 / 6</td><td class="n green">5 / 6</td></tr>
+        </table>
+        <div class="sub">superlinked/pii-redact · BAAI/bge-m3 · Qwen3-Reranker · Qwen3Guard</div>
+      </section>
+
+      <!-- 9. Result + PR (70-78) -->
+      <section id="s9" class="clip scene center" data-start="70" data-duration="8" data-track-index="0">
+        <div class="kicker">Result</div>
+        <div class="big"><span class="red" id="s9a">5</span> → <span class="green" id="s9b">0</span></div>
+        <div class="sub" style="text-align:center">P0 stores holding Alice · 4 other customers untouched</div>
+        <div class="term" id="s9pr" style="font-size:36px">github.com/piyushdotcomm/django-oscar/pull/1</div>
+      </section>
+
+      <!-- 10. Verify + end card (78-86) -->
+      <section id="s10" class="clip scene" data-start="78" data-duration="8" data-track-index="0">
+        <div class="kicker">Don't trust us</div>
+        <div class="term">
+          <div class="p">$ python -m erasureproof verify</div>
+          <div id="s10a"><span class="green">PASS</span> artifact hashes · audit chain · receipts · README numbers</div>
+          <div class="p" id="s10b">$ python -m erasureproof verify --tamper-demo</div>
+          <div id="s10c"><span class="red">FAIL</span> audit log hash chain: entry 88 content was edited</div>
+        </div>
+        <div class="h" id="s10e" style="font-size:60px">github.com/Team-Chappal/erasureproof</div>
+      </section>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      const rise = (sel, at, d = 0.6) =>
+        tl.fromTo(sel, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: d, ease: "power3.out" }, at);
+      const pop = (sel, at) =>
+        tl.fromTo(sel, { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(2)" }, at);
+
+      // 1
+      rise("#s1k", 0.2); rise("#s1h", 0.6, 0.9); rise("#s1s", 1.6);
+      // 2
+      rise("#s2 .kicker", 6.1); rise("#s2 .h", 6.3); rise("#s2t", 6.9); rise("#s2l1", 7.6); rise("#s2l2", 8.6); rise("#s2s", 10.2);
+      // 3
+      rise("#s3 .kicker", 14.1); rise("#s3h", 14.3);
+      document.querySelectorAll("#s3g .tile").forEach((t, i) => rise(t, 15.0 + i * 0.15, 0.5));
+      document.querySelectorAll("#s3g .tile .bad").forEach((b, i) =>
+        tl.fromTo(b, { opacity: 0 }, { opacity: 1, duration: 0.3 }, 18.0 + i * 0.45));
+      // 4
+      rise("#s4 .kicker", 24.1); rise("#s4 .h", 24.3); rise("#s4 .term", 25.0);
+      tl.fromTo("#s4hl", { opacity: 0.25 }, { opacity: 1, duration: 0.5 }, 26.5);
+      tl.fromTo("#s4hl", { scale: 1 }, { scale: 1.03, duration: 0.4, yoyo: true, repeat: 1 }, 27.0);
+      rise("#s4s", 29.5);
+      // 5
+      rise("#s5 .kicker", 34.1); rise("#s5 .h", 34.3);
+      ["#s5a", "#s5b", "#s5c", "#s5d"].forEach((s, i) => rise(s, 35.4 + i * 1.6));
+      // 6
+      rise("#s6 .kicker", 44.1); rise("#s6 .h", 44.3); rise("#s6 .row", 45.2); pop("#s6c", 47.0);
+      // 7
+      rise("#s7 .kicker", 52.1); rise("#s7 .h", 52.3);
+      ["#s7a", "#s7b", "#s7c", "#s7d", "#s7e"].forEach((s, i) => rise(s, 53.3 + i * 1.0));
+      // 8
+      rise("#s8 .kicker", 60.1);
+      document.querySelectorAll("#s8t tr").forEach((r, i) => rise(r, 60.6 + i * 1.1));
+      rise("#s8 .sub", 66.0);
+      // 9
+      rise("#s9 .kicker", 70.1); pop("#s9a", 70.5); pop("#s9b", 71.6); rise("#s9 .sub", 72.4); rise("#s9pr", 73.6);
+      // 10
+      rise("#s10 .kicker", 78.1); rise("#s10 .term", 78.4); rise("#s10a", 79.2); rise("#s10b", 80.6); rise("#s10c", 81.4);
+      pop("#s10e", 83.0);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

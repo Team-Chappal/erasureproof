@@ -44,3 +44,8 @@ Thumbs.db
 
 # pytest temp folders (TMP points inside the workspace)
 pytest-of-*/
+
+# HyperFrames video build output (source in demo-video/ is committed)
+demo-video/renders/
+demo-video/.hyperframes/
+demo-video/node_modules/
