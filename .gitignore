@@ -49,3 +49,6 @@ pytest-of-*/
 demo-video/renders/
 demo-video/.hyperframes/
 demo-video/node_modules/
+
+# Demo-video workspace: never part of the project
+_video-studio/
