@@ -95,6 +95,28 @@ def render(bundle: Path) -> str:
         f"- audit log entries: {numbers['demo']['audit_entries']}",
         "",
     ]
+    sie = numbers["demo"].get("sie_usage") or {}
+    if sie:
+        lines += [
+            "## What Superlinked SIE did in this run",
+            "",
+            "Counted from `verified-run/demo/ledger.jsonl`. An item is one text, span or code chunk sent to a model. "
+            "Items answered from the content-hash cache were SIE answers recorded by an earlier run on the same text.",
+            "",
+            "| role | model | SIE primitive | items | live requests | credits |",
+            "|---|---|---|---:|---:|---:|",
+        ]
+        for role, r in sorted(sie["by_role"].items()):
+            lines.append(
+                f"| {role} | `{r['model']}` | {r['primitive']} | {r['items']:,} | {r['requests']} | {r['credits']} |"
+            )
+        lines += [
+            "",
+            f"Total: {sie['items']:,} items through {sie['models']} SIE models and {sie['primitives']} primitives, "
+            f"{sie['requests']} live requests, {sie['credits']} credits. "
+            f"The frontier LLM (planner, investigator, surgeon) made {sie['frontier_llm_calls']} calls.",
+            "",
+        ]
     return "\n".join(lines)
 
 

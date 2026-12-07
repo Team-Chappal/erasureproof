@@ -63,13 +63,13 @@ This is the documentation index for ErasureProof. It is the entry point for engi
 | EP-EVAL-017 | Evaluation protocol | AI Engineer | QA Lead, Tech Lead | Draft | 1.0 |
 | EP-JDG-018 | Judging map | Project Lead | QA Lead, Tech Lead | Draft | 1.0 |
 
-**Status legend:** Draft â†’ In review â†’ Approved â†’ Superseded. Mark a document Approved before citing it in the submission.
+**Status legend:** Draft → In review → Approved → Superseded. Mark a document Approved before citing it in the submission.
 
 ---
 
 ## 3. Source-of-truth rules
 
-1. The official event brief ([`problem-statement.md`](problem-statement.md)) outranks every internal document.
+1. The official event brief (Superlinked x GeekRoom Infer-a-Thon, Track 2) outranks every internal document.
 2. [`ERASUREPROOF.md`](ERASUREPROOF.md) is the charter. If a detail document contradicts it, the charter wins until an ADR changes it.
 3. Numbers in the README must come from `score.py`, not from prose. Any document that quotes a number marks it `target` or `measured`.
 4. A decision that is expensive to reverse gets an ADR. A decision that is cheap to reverse stays in the PRD or the code.
@@ -112,7 +112,5 @@ Every document carries a version and a version date. The submission freezes at t
 
 ## 6. Related external references
 
-- Event brief: [`problem-statement.md`](problem-statement.md)
-- SIE model catalog and environment: [`hackathon-context.md`](hackathon-context.md)
-- SIE documentation snapshot: [`sie/`](sie/)
-- Decision research: [`../research/council-v6/`](../research/council-v6/), [`../research/council-v7/`](../research/council-v7/)
+- SIE documentation: [superlinked.com/docs](https://superlinked.com/docs) and the open-source engine, [github.com/superlinked/sie](https://github.com/superlinked/sie)
+- How the built system uses SIE: [`../sie.md`](../sie.md)

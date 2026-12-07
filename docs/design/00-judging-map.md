@@ -15,7 +15,7 @@ Judges compare very different projects, so every point must be visible in an art
 
 Status values: `built` (exists and runs), `drafted` (documented, not implemented), `target` (to be measured).
 
-**Caveat on weights.** The official brief states requirements but publishes no point weights. The block weights in section 3 are our internal hypothesis, assembled from the brief's language and generic agent-hackathon rubrics (`research/council-v6/SCORING.md`). They are a planning tool, not an official rubric. The mandatory checklist in section 2 is the part that is non-negotiable.
+**Caveat on weights.** The official brief states requirements but publishes no point weights. The block weights in section 3 are our internal hypothesis, assembled from the brief's language and generic agent-hackathon rubrics. They are a planning tool, not an official rubric. The mandatory checklist in section 2 is the part that is non-negotiable.
 
 **The one-line fit.** The brief asks for a real engineering job done end to end, with tools, self-checking, and safety. ErasureProof is a ticket-to-PR pipeline whose ticket is a deletion request and whose guardrail checks every tool call before it runs. Both are named ideas in the brief's own Track 2 list, fused into one loop.
 

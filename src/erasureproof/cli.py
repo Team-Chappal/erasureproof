@@ -201,6 +201,16 @@ def publish(demo_dir: Path, ablation_dir: Path = typer.Option(None), challenge_d
 
 
 @app.command()
+def rescore() -> None:
+    """Re-derive verified-run/numbers.json from the evidence already published, and rewrite README numbers."""
+    from erasureproof.proof.publish import rescore as do_rescore
+
+    cfg = get_config()
+    numbers = do_rescore(cfg.path("verified-run"), cfg.path("README.md"))
+    console.print_json(json.dumps(numbers))
+
+
+@app.command()
 def verify(
     bundle: Path = typer.Option(None), tamper_demo: bool = typer.Option(False, help="show verify failing on an edited copy")
 ) -> None:

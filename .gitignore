@@ -45,10 +45,9 @@ Thumbs.db
 # pytest temp folders (TMP points inside the workspace)
 pytest-of-*/
 
-# HyperFrames video build output (source in demo-video/ is committed)
-demo-video/renders/
-demo-video/.hyperframes/
-demo-video/node_modules/
-
-# Demo-video workspace: never part of the project
+# Local, not part of the project: agent skills, pre-build research notes, demo-video workspaces
+.agents/
+skills-lock.json
+research/
 _video-studio/
+demo-video/

@@ -135,7 +135,49 @@
         "suite_new_failures": []
       }
     },
-    "denied_tool_calls": 0
+    "denied_tool_calls": 0,
+    "sie_usage": {
+      "by_role": {
+        "embed": {
+          "cached_items": 2158,
+          "credits": 16,
+          "items": 2174,
+          "model": "BAAI/bge-m3",
+          "primitive": "encode",
+          "requests": 6
+        },
+        "extract_pii": {
+          "cached_items": 5601,
+          "credits": 90,
+          "items": 5610,
+          "model": "superlinked/pii-redact",
+          "primitive": "extract",
+          "requests": 4
+        },
+        "guard_input": {
+          "cached_items": 0,
+          "credits": 4,
+          "items": 2,
+          "model": "Qwen/Qwen3Guard-Gen-4B",
+          "primitive": "generate",
+          "requests": 2
+        },
+        "guard_output": {
+          "cached_items": 0,
+          "credits": 2,
+          "items": 1,
+          "model": "Qwen/Qwen3Guard-Gen-4B",
+          "primitive": "generate",
+          "requests": 1
+        }
+      },
+      "credits": 112,
+      "frontier_llm_calls": 1,
+      "items": 7787,
+      "models": 3,
+      "primitives": 3,
+      "requests": 13
+    }
   },
   "demo": {
     "approved_writes": 16,
@@ -279,6 +321,72 @@
         "suite_new_failures": []
       }
     },
-    "denied_tool_calls": 3
+    "denied_tool_calls": 3,
+    "sie_usage": {
+      "by_role": {
+        "embed": {
+          "cached_items": 7636,
+          "credits": 0,
+          "items": 7636,
+          "model": "BAAI/bge-m3",
+          "primitive": "encode",
+          "requests": 0
+        },
+        "embed_code": {
+          "cached_items": 20947,
+          "credits": 52,
+          "items": 20990,
+          "model": "BAAI/bge-m3",
+          "primitive": "encode",
+          "requests": 40
+        },
+        "embed_code_sparse": {
+          "cached_items": 20947,
+          "credits": 52,
+          "items": 20990,
+          "model": "BAAI/bge-m3",
+          "primitive": "encode",
+          "requests": 40
+        },
+        "extract_pii": {
+          "cached_items": 21269,
+          "credits": 86,
+          "items": 21283,
+          "model": "superlinked/pii-redact",
+          "primitive": "extract",
+          "requests": 4
+        },
+        "guard_input": {
+          "cached_items": 11,
+          "credits": 0,
+          "items": 11,
+          "model": "Qwen/Qwen3Guard-Gen-4B",
+          "primitive": "generate",
+          "requests": 0
+        },
+        "guard_output": {
+          "cached_items": 3,
+          "credits": 4,
+          "items": 5,
+          "model": "Qwen/Qwen3Guard-Gen-4B",
+          "primitive": "generate",
+          "requests": 2
+        },
+        "rerank": {
+          "cached_items": 80,
+          "credits": 267,
+          "items": 940,
+          "model": "Qwen/Qwen3-Reranker-0.6B",
+          "primitive": "score",
+          "requests": 43
+        }
+      },
+      "credits": 461,
+      "frontier_llm_calls": 104,
+      "items": 71855,
+      "models": 4,
+      "primitives": 4,
+      "requests": 129
+    }
   }
 }

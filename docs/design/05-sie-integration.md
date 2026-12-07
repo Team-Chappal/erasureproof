@@ -93,7 +93,7 @@ policy:
 
 ## 5. Wire contracts
 
-The contracts below match the SIE HTTP reference in [`sie/llms-full.txt`](sie/llms-full.txt). The client uses the Python SDK, which normalises model IDs and msgpack, but the request and response shapes are these.
+The contracts below match the SIE HTTP reference ([superlinked.com/llms-full.txt](https://superlinked.com/llms-full.txt), v0.11.5). The client uses the Python SDK, which normalises model IDs and msgpack, but the request and response shapes are these.
 
 ### 5.1 Startup capability gate
 

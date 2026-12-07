@@ -103,6 +103,42 @@ def score_ablation(ab: Path, gold_writers: list[dict]) -> dict:
     return out
 
 
+def score_sie_usage(run: Path) -> dict:
+    """What SIE did in a run, from its ledger: one entry per SIE request or content-hash cache replay.
+
+    Keyed by role, not model id, because model ids contain dots and README markers are dot paths.
+    """
+    path = run / "ledger.jsonl"
+    if not path.exists():
+        return {}
+    by_role: dict[str, dict] = {}
+    llm_calls = 0
+    for e in _hits(path):
+        if e.get("provider") != "sie":
+            llm_calls += 1
+            continue
+        r = by_role.setdefault(
+            e["role"],
+            {"model": e["model"], "primitive": e["primitive"], "items": 0, "requests": 0, "cached_items": 0, "credits": 0},
+        )
+        n = int(e.get("items") or 0)
+        r["items"] += n
+        if e.get("cached"):
+            r["cached_items"] += n
+        else:
+            r["requests"] += 1
+            r["credits"] += int(e.get("credits") or 0)
+    return {
+        "by_role": by_role,
+        "models": len({r["model"] for r in by_role.values()}),
+        "primitives": len({r["primitive"] for r in by_role.values()}),
+        "items": sum(r["items"] for r in by_role.values()),
+        "requests": sum(r["requests"] for r in by_role.values()),
+        "credits": sum(r["credits"] for r in by_role.values()),
+        "frontier_llm_calls": llm_calls,
+    }
+
+
 def score_demo(demo: Path) -> dict:
     cases = {}
     for r in sorted((demo / "cases").glob("*/receipt.json")):
@@ -146,6 +182,7 @@ def score_demo(demo: Path) -> dict:
         "denied_tool_calls": sum(1 for e in audit if e.get("decision") == "denied"),
         "approved_writes": sum(1 for e in audit if e.get("approval")),
         "audit_entries": len(audit),
+        "sie_usage": score_sie_usage(demo),
     }
 
 

@@ -62,10 +62,31 @@ def publish(
     )
     numbers = score_bundle(bundle)
     (bundle / "numbers.json").write_bytes(json.dumps(numbers, indent=2, sort_keys=True).encode("utf-8"))
+    write_manifest(bundle)
+    if readme and readme.exists():
+        update_readme(readme, numbers)
+        pin_bundle(readme, bundle)
+    return numbers
+
+
+def write_manifest(bundle: Path) -> None:
     files = {
-        p.relative_to(bundle).as_posix(): sha256_bytes(p.read_bytes()) for p in sorted(bundle.rglob("*")) if p.is_file()
+        p.relative_to(bundle).as_posix(): sha256_bytes(p.read_bytes())
+        for p in sorted(bundle.rglob("*"))
+        if p.is_file() and p.name != "bundle-manifest.json"
     }
     (bundle / "bundle-manifest.json").write_bytes(json.dumps({"files": files}, indent=2).encode("utf-8"))
+
+
+def rescore(bundle: Path, readme: Path | None) -> dict:
+    """Re-derive numbers.json from the evidence already in the bundle, after score.py learns a new number.
+
+    Only numbers.json and the manifest change. Receipts, logs, ledgers and patches are read, never written,
+    so the audit head stays the same and every earlier check still applies.
+    """
+    numbers = score_bundle(bundle)
+    (bundle / "numbers.json").write_bytes(json.dumps(numbers, indent=2, sort_keys=True).encode("utf-8"))
+    write_manifest(bundle)
     if readme and readme.exists():
         update_readme(readme, numbers)
         pin_bundle(readme, bundle)

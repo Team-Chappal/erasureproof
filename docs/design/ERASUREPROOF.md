@@ -19,7 +19,7 @@ Ten broad Track 2 ideas were scored against the official brief and against gener
 | DeadWeight | 79 | SIE story is thin (embeddings only) |
 | TwinDB | 70 | commercial lane is deep; "just use Faker" objection |
 
-ErasureProof wins because it has the deepest agent loop, the deepest SIE usage, the most original artifact, and - with mocked stores - the best four-day feasibility. The full comparison lives in `research/council-v6/` and the scoring model in `research/council-v7/ROAD_TO_100.md`.
+ErasureProof wins because it has the deepest agent loop, the deepest SIE usage, the most original artifact, and - with mocked stores - the best four-day feasibility. The idea comparison was done before the build and is not part of this repository.
 
 **The critical reframe:** this is not a privacy audit. It is a **code-repair agent**. It finds a runtime data leak, traces it to the line of code that caused it, patches the code, adds a regression test, and proves the fix. That is what keeps it in Track 2.
 

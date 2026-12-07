@@ -232,3 +232,19 @@ A made-up customer was created on the live shop running the agent's branch, then
 - tool calls denied by policy: 3
 - writes approved (each bound to its payload hash): 16
 - audit log entries: 174
+
+## What Superlinked SIE did in this run
+
+Counted from `verified-run/demo/ledger.jsonl`. An item is one text, span or code chunk sent to a model. Items answered from the content-hash cache were SIE answers recorded by an earlier run on the same text.
+
+| role | model | SIE primitive | items | live requests | credits |
+|---|---|---|---:|---:|---:|
+| embed | `BAAI/bge-m3` | encode | 7,636 | 0 | 0 |
+| embed_code | `BAAI/bge-m3` | encode | 20,990 | 40 | 52 |
+| embed_code_sparse | `BAAI/bge-m3` | encode | 20,990 | 40 | 52 |
+| extract_pii | `superlinked/pii-redact` | extract | 21,283 | 4 | 86 |
+| guard_input | `Qwen/Qwen3Guard-Gen-4B` | generate | 11 | 0 | 0 |
+| guard_output | `Qwen/Qwen3Guard-Gen-4B` | generate | 5 | 2 | 4 |
+| rerank | `Qwen/Qwen3-Reranker-0.6B` | score | 940 | 43 | 267 |
+
+Total: 71,855 items through 4 SIE models and 4 primitives, 129 live requests, 461 credits. The frontier LLM (planner, investigator, surgeon) made 104 calls.

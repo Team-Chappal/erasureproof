@@ -4,7 +4,7 @@ This page describes the system as built. For the measured results, see the top-l
 
 ## The target
 
-`django-oscar` 4.2.2, pinned at commit `9d1f73c` (about 61,600 Python lines). ErasureProof runs Oscar's own sandbox site on SQLite, with a settings overlay (`src/erasureproof/world/oscar_settings.py`) that points everything the shop writes at one stores folder:
+`django-oscar` 4.2.2, pinned at commit `9d1f73c` (830 Python files, about 61,600 non-blank lines). ErasureProof runs Oscar's own sandbox site on SQLite, with a settings overlay (`src/erasureproof/world/oscar_settings.py`) that points everything the shop writes at one stores folder:
 
 | Store | What Oscar writes there | Adapter |
 |---|---|---|
@@ -45,16 +45,9 @@ The only app-specific code is `app_adapter.py`, which reads a customer's identif
 
 ## SIE roles
 
-| Role | Model | SIE primitive | Used in |
-|---|---|---|---|
-| PII extraction | `superlinked/pii-redact` | extract | detection in free text, ticket reading |
-| Identity and address similarity | `BAAI/bge-m3` dense | encode | `detect/sie_detect.py`, `resolve.py` |
-| Code retrieval | `BAAI/bge-m3` dense + sparse | encode | `codeindex.py` hybrid search |
-| Code reranking | `Qwen/Qwen3-Reranker-0.6B` | score | `codeindex.py`, top 20 to top k |
-| Input and output guard | `Qwen/Qwen3Guard-Gen-4B` | generate | `policy/guard.py` |
-| Frontier fallback | `deepseek-ai/DeepSeek-V4.1-Flash-1017` | generate (chat) | `llm.py` provider chain |
+Every specialist job runs on a model served by Superlinked SIE: PII extraction (`superlinked/pii-redact`), identity and address similarity and hybrid code search (`BAAI/bge-m3`), code reranking (`Qwen/Qwen3-Reranker-0.6B`), and the input and output guard (`Qwen/Qwen3Guard-Gen-4B`). Every call goes through `sie/client.py`, which caches by content hash, writes each call to the ledger, and replays recorded answers offline with `EP_OFFLINE=1`.
 
-Every SIE call goes through `sie/client.py`. Each item is cached by content hash, so repeated text is never billed twice, and `EP_OFFLINE=1` replays recorded answers without opening a socket. Each call is also written to the ledger with its model, primitive, latency and credits.
+The jobs, thresholds, code paths and the ablation method are described in [`sie.md`](sie.md).
 
 ## The tool surface
 

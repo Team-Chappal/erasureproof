@@ -52,7 +52,7 @@
     "demo/ledger.jsonl": "sha256:a740ea07bf6ab7797f40317d77c8aff8844e51bcb61099b631f24cbec88d4f08",
     "demo/manifest.json": "sha256:3a69bc1adb8ac3eb7b498a980aed7cab1b7e962eedb63a8859e4565f661e6540",
     "gold_writers.json": "sha256:33095e2fe3ed1f0bc1f2d5d02ccaa96f30905f4f08c0d9e9f69035184c5d54eb",
-    "numbers.json": "sha256:1f4bed043ce66bfdb3eddafe820b893ee1893475f61d96a1424acc5e5b93a999",
+    "numbers.json": "sha256:b8ba34a55c7977d8a5fdbc09e80385fea34a9acd5c18e6579e1987708ae87eab",
     "patches/0001-fix-erasure-src-oscar-apps-communication-utils.py-ke.patch": "sha256:99622a6d1b568de9dad9638eb23ef993e881191c70c4ccc00c0a5f943871a3ce",
     "patches/0002-fix-erasure-src-oscar-apps-order-abstract_models.py-.patch": "sha256:2f0516efadca62d0be6e7d93efdca3d4bdfd56f22182f87a7d642c9925919a1c"
   }

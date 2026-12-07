@@ -36,7 +36,7 @@ def lookup(numbers: dict, path: str):
 def fmt(v, key: str = "") -> str:
     if isinstance(v, float) and 0 <= v <= 1 and key.rsplit(".", 1)[-1] in ("occurrence_recall", "precision"):
         return f"{v * 100:.1f}%"
-    if isinstance(v, int) and abs(v) >= 10000:
+    if isinstance(v, int) and abs(v) >= 1000:
         return f"{v:,}"
     return str(v)
 
