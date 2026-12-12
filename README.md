@@ -7,6 +7,8 @@
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue)](pyproject.toml)
 [![Built on Superlinked SIE](https://img.shields.io/badge/built%20on-Superlinked%20SIE-6b4eff)](docs/sie.md)
 
+**Demo video:** [ErasureProof on YouTube](https://youtu.be/MsOHTpqHGzA)
+
 **Status:** a working prototype built for the Superlinked x GeekRoom Infer-a-Thon, Track 2 (Agentic Engineering), December 2026. One real application, [django-oscar](https://github.com/django-oscar/django-oscar), is demonstrated end to end. It is not production software. Superlinked has permission to republish this project as an example.
 
 On the published run, Oscar's own deletion left Alice in <!--ep:demo.cases.1-alice.p0_stores_dirty_after_app_deletion-->5<!--/ep--> stores (<!--ep:demo.cases.1-alice.p0_records_after_app_deletion-->19<!--/ep--> records). After the agent: <!--ep:demo.cases.1-alice.p0_stores_dirty_after_repair-->0<!--/ep-->. It fixed <!--ep:demo.cases.1-alice.code_repairs_verified-->2<!--/ep--> real defects in Oscar and opened [piyushdotcomm/django-oscar#1](https://github.com/piyushdotcomm/django-oscar/pull/1).
